@@ -17,3 +17,7 @@ Nâng cấp từ bản cũ: dán đè 2 tệp, chạy lại `caiDat` (giữ nguy
 4. **Triển khai → Ứng dụng web** (Thực thi: Tôi; Truy cập: Bất kỳ ai), rồi mở link `/exec`.
 
 Không đưa mã đăng nhập hoặc dữ liệu bệnh viện vào kho mã này.
+
+## App thứ hai: hoạt động chuyên môn
+
+Thư mục `hoat-dong-chuyen-mon/`. Tạo **dự án Apps Script mới**, dán 2 tệp trong thư mục này, rồi cài đặt theo các bước ở trên.

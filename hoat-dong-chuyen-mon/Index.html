@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  :root{--xanh:#0b4f8a;--nhat:#eef4fa;--vien:#dbe3ec;--mo:#66768a;--cot:#2a78d6}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--nhat);color:#1d2b3a;font-size:14px}
+  header{background:var(--xanh);color:#fff;padding:12px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  header h1{font-size:18px;margin:0;flex:1;min-width:240px}
+  button{font:inherit;cursor:pointer;border:1px solid var(--vien);background:#fff;color:#1d2b3a;border-radius:6px;padding:8px 14px}
+  button.chinh,nav button.chon{background:var(--xanh);border-color:var(--xanh);color:#fff}
+  button:disabled{opacity:.5;cursor:wait}
+  nav{display:flex;gap:6px;padding:12px 20px 0;flex-wrap:wrap}
+  main{padding:14px 20px 40px;max-width:1300px;margin:0 auto}
+  .an{display:none!important}
+  .the{background:#fff;border:1px solid var(--vien);border-radius:10px;padding:16px;margin-bottom:14px;min-width:0}
+  h2{font-size:15px;margin:0 0 12px;color:var(--xanh)}
+  h3{font-size:13px;margin:14px 0 6px;color:var(--mo);text-transform:uppercase}
+  input,select,textarea{font:inherit;width:100%;padding:8px;border:1px solid var(--vien);border-radius:6px;background:#fff}
+  label{display:block;font-weight:bold;font-size:13px;margin-bottom:4px}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+  .kpi div{background:#fff;border:1px solid var(--vien);border-top:4px solid var(--xanh);border-radius:10px;padding:12px}
+  .kpi b{display:block;font-size:28px;margin:4px 0}
+  .mo{color:var(--mo);font-size:12px}
+  .doi{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+  @media(max-width:420px){.doi{grid-template-columns:1fr}}
+  .ngang{display:grid;grid-template-columns:minmax(100px,190px) 1fr 52px;gap:8px;align-items:center;margin:6px 0}
+  .ngang i{display:block;height:12px;background:var(--cot);border-radius:0 4px 4px 0}
+  .cotdoc{display:flex;gap:4px;align-items:flex-end;height:120px}
+  .cotdoc div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:10px;color:var(--mo)}
+  .cotdoc i{display:block;width:70%;background:var(--cot);border-radius:4px 4px 0 0}
+  .cuon{overflow-x:auto}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:8px;border-bottom:1px solid var(--vien);vertical-align:top}
+  th{font-size:12px;color:var(--mo);text-transform:uppercase}
+  .luoi{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .rong{grid-column:1/-1}
+  .nhap{display:grid;grid-template-columns:1fr 110px 110px;gap:8px;align-items:center;margin:5px 0}
+  #dangNhap{max-width:380px;margin:50px auto}
+  #dangNhap>*{margin-bottom:12px}
+  #tb{position:fixed;right:16px;bottom:16px;background:#1d2b3a;color:#fff;padding:12px 16px;border-radius:8px;max-width:340px;z-index:9}
+</style>
+</head>
+<body>
+<header>
+  <h1>BỆNH VIỆN MẮT VIỆT MỸ SÀI GÒN<br><small>Hoạt động chuyên môn và quản lý chất lượng</small></h1>
+  <span id="ai"></span>
+  <button id="nutTai" class="an" onclick="tai()">Làm mới</button>
+  <button id="nutThoat" class="an" onclick="thoat()">Đăng xuất</button>
+</header>
+
+<form id="dangNhap" class="the" onsubmit="vao(event)">
+  <h2>Đăng nhập</h2>
+  <div><label for="dnKhoa">Khoa/Phòng</label><select id="dnKhoa" required></select></div>
+  <div><label for="dnMa">Mã đăng nhập</label><input id="dnMa" type="password" required></div>
+  <button class="chinh" id="nutVao">Vào hệ thống</button>
+</form>
+
+<div id="ungDung" class="an">
+  <nav id="menu"></nav>
+  <main>
+    <div class="the" id="chonThang"><label for="thang">Tháng theo dõi</label><input type="month" id="thang" style="max-width:220px" onchange="tai()"></div>
+
+    <section id="tab-cm">
+      <div class="kpi" id="kpiCM"></div>
+      <h2>Phẫu thuật</h2><div class="doi" id="pt"></div>
+      <h2>Khám, cận lâm sàng, xét nghiệm, đơn thuốc</h2><div class="doi" id="cls"></div>
+      <h2>Xu hướng 12 tháng</h2><div class="doi" id="xh"></div>
+    </section>
+
+    <section id="tab-cl" class="an">
+      <div class="kpi" id="kpiCL"></div>
+      <div class="doi">
+        <div class="the"><h2>Sự cố trong tháng theo mức độ</h2><div id="clSuCo"></div></div>
+        <div class="the"><h2>Tiến độ quy trình</h2><div id="clQT"></div></div>
+        <div class="the"><h2>Mức đạt của tiêu chí chất lượng</h2><div id="clTC"></div></div>
+        <div class="the"><h2>Đề án cải tiến và nghiên cứu khoa học</h2><div id="clDT"></div></div>
+        <div class="the"><h2>Thời gian chờ trung bình (phút)</h2><div id="clCho"></div></div>
+      </div>
+    </section>
+
+    <section id="tab-nhap" class="an">
+      <form class="the" onsubmit="luuSL(event)">
+        <h2>Nhập số liệu trong ngày</h2>
+        <div class="luoi"><div><label for="nNgay">Ngày</label><input type="date" id="nNgay" required onchange="veNhap()"></div>
+          <div><label for="nNhom">Nhóm</label><select id="nNhom" onchange="veNhap()"></select></div></div>
+        <div id="oNhap"></div>
+        <p class="mo">Ô để trống sẽ không được ghi. Muốn xóa số đã nhập thì ghi 0. Số đã nhập trước đó chỉ hiện lại nếu ngày thuộc tháng đang xem hoặc tháng liền trước.</p>
+        <button class="chinh" id="nutSL">Lưu số liệu</button>
+      </form>
+    </section>
+
+    <section id="tab-hs" class="an">
+      <form class="the" id="formHS" onsubmit="luuHS(event)">
+        <h2 id="tieuDeHS"></h2>
+        <input type="hidden" id="hsId">
+        <div class="luoi" id="truong"></div>
+        <p><button class="chinh" id="nutHS">Lưu</button> <button type="button" onclick="veForm()">Nhập mới</button></p>
+      </form>
+      <div class="the"><h2>Danh sách</h2><input id="tim" placeholder="Tìm kiếm" oninput="veDS()"><div class="cuon" id="ds"></div></div>
+    </section>
+  </main>
+</div>
+<div id="tb" class="an" role="status"></div>
+
+<script>
+var token = null, DL = null, tab = 'cm';
+var MENU = [['cm','Hoạt động chuyên môn'],['cl','Quản lý chất lượng'],['nhap','Nhập số liệu'],['suco','Sự cố y khoa'],
+  ['quytrinh','Quy trình'],['tieuchi','Tiêu chí chất lượng'],['detai','Cải tiến & NCKH']];
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function so(n){ return Number(n).toLocaleString('vi-VN'); }
+function ngayVN(s){ return s ? s.split('-').reverse().join('/') : ''; }
+function opt(x){ return '<option>' + esc(x) + '</option>'; }
+function tong(a, f){ return a.reduce(function(s,x){ return s + f(x); }, 0); }
+
+function bao(m){
+  $('tb').textContent = m; $('tb').classList.remove('an');
+  clearTimeout(bao.h); bao.h = setTimeout(function(){ $('tb').classList.add('an'); }, 4000);
+}
+function goi(ham, ts, xong, nut){
+  if (nut) nut.disabled = true;
+  var r = google.script.run
+    .withSuccessHandler(function(kq){ if (nut) nut.disabled = false; xong(kq); })
+    .withFailureHandler(function(e){
+      if (nut) nut.disabled = false;
+      var m = String(e.message || e).replace(/^Error:\s*/, '');
+      if (m === 'HET_PHIEN') { thoat(); bao('Phiên đã hết hạn, vui lòng đăng nhập lại.'); } else bao(m);
+    });
+  r[ham].apply(r, ts);
+}
+
+goi('layDanhSachKhoa', [], function(ds){ $('dnKhoa').innerHTML = '<option value="">-- Chọn --</option>' + ds.map(opt).join(''); });
+$('menu').innerHTML = MENU.map(function(m){ return '<button data-t="' + m[0] + '" onclick="moTab(\'' + m[0] + '\')">' + m[1] + '</button>'; }).join('');
+
+function vao(e){
+  e.preventDefault();
+  goi('dangNhap', [$('dnKhoa').value, $('dnMa').value], function(tk){
+    token = tk; $('dnMa').value = '';
+    goi('layDuLieu', [token, ''], function(d){
+      nhan(d); $('nNgay').value = d.homNay; moTab('cm');
+      $('dangNhap').classList.add('an');
+      ['ungDung','nutTai','nutThoat'].forEach(function(i){ $(i).classList.remove('an'); });
+    });
+  }, $('nutVao'));
+}
+function thoat(){
+  token = null; DL = null;
+  $('ai').textContent = '';
+  ['kpiCM','pt','cls','xh','kpiCL','clSuCo','clQT','clTC','clDT','clCho','oNhap','truong','ds','nNhom'].forEach(function(i){ $(i).innerHTML = ''; });
+  ['ungDung','nutTai','nutThoat'].forEach(function(i){ $(i).classList.add('an'); });
+  $('dangNhap').classList.remove('an');
+}
+function tai(){ if (token) goi('layDuLieu', [token, $('thang').value], nhan, $('nutTai')); }
+
+function nhan(d){
+  if (!token) return;
+  DL = d;
+  $('thang').value = d.thang;
+  $('ai').textContent = d.nguoi.khoa + (d.nguoi.quanTri ? ' (quản trị)' : '');
+  var cu = $('nNhom').value, nhom = [];
+  mucDuocNhap().forEach(function(m){ if (nhom.indexOf(m.nhom) < 0) nhom.push(m.nhom); });
+  $('nNhom').innerHTML = nhom.map(opt).join('');
+  if (nhom.indexOf(cu) >= 0) $('nNhom').value = cu;
+  veCM(); veCL();
+}
+
+function moTab(t){
+  tab = t;
+  var hs = !!DL.phanHe[t];
+  ['cm','cl','nhap'].forEach(function(x){ $('tab-' + x).classList.toggle('an', x !== t); });
+  $('tab-hs').classList.toggle('an', !hs);
+  $('chonThang').classList.toggle('an', hs);
+  document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('chon', b.dataset.t === t); });
+  if (t === 'nhap') veNhap();
+  if (hs) { $('tim').value = ''; veForm(); veDS(); }
+}
+
+function thanh(cap, donVi){
+  var max = Math.max.apply(null, cap.map(function(c){ return c[1]; }).concat([0]));
+  if (!max) return '<p class="mo">Chưa có số liệu.</p>';
+  return cap.map(function(c){
+    return '<div class="ngang" title="' + esc(c[0]) + ': ' + so(c[1]) + (donVi || '') + '"><span>' + esc(c[0]) +
+      '</span><span><i style="width:' + (c[1] / max * 100) + '%"></i></span><b>' + so(c[1]) + '</b></div>';
+  }).join('');
+}
+
+function theoThang(t){
+  var het = DL.thang === DL.homNay.slice(0,7) ? DL.homNay.slice(8) : '31';
+  return DL.soLieu.filter(function(x){ return x.ngay.slice(0,7) === t && (t === DL.thang || x.ngay.slice(8) <= het); });
+}
+function tongMuc(ds, ma){ return tong(ds.filter(function(x){ return x.ma === ma; }), function(x){ return x.sl; }); }
+function tongNhom(ds, nhom){ return tong(DL.danhMuc.filter(function(m){ return m.nhom === nhom; }), function(m){ return tongMuc(ds, m.ma); }); }
+
+function veCM(){
+  var nay = theoThang(DL.thang), truoc = theoThang(DL.thangTruoc);
+  var NHOM = [['Khám bệnh','Lượt khám bệnh'],['Phẫu thuật','Lượt phẫu thuật'],['Cận lâm sàng','Cận lâm sàng'],['Xét nghiệm','Xét nghiệm'],['Đơn thuốc','Đơn thuốc']];
+  $('kpiCM').innerHTML = NHOM.map(function(n){
+    var a = tongNhom(nay, n[0]), b = tongNhom(truoc, n[0]), p = b ? Math.round((a - b) / b * 1000) / 10 : null;
+    return '<div>' + n[1] + '<b>' + so(a) + '</b><span class="mo">' + (p === null ? 'Chưa có số cùng kỳ' :
+      (p > 0 ? '▲ +' : p < 0 ? '▼ ' : '') + so(p) + '% so cùng kỳ tháng trước') + '</span></div>';
+  }).join('');
+
+  function mucCua(f){ return DL.danhMuc.filter(f).map(function(m){ return [m.ten, tongMuc(nay, m.ma)]; })
+    .sort(function(a,b){ return b[1] - a[1]; }); }
+  function khung(ten, noiDung){ return '<div class="the"><h2>' + esc(ten) + '</h2>' + noiDung + '</div>'; }
+  var phanNhom = [];
+  DL.danhMuc.forEach(function(m){ if (m.nhom === 'Phẫu thuật' && phanNhom.indexOf(m.phanNhom) < 0) phanNhom.push(m.phanNhom); });
+  var tongPN = phanNhom.map(function(p){
+    return [p, tong(mucCua(function(m){ return m.nhom === 'Phẫu thuật' && m.phanNhom === p; }), function(c){ return c[1]; })]; });
+  $('pt').innerHTML = khung('Tổng theo nhóm phẫu thuật', thanh(tongPN)) + phanNhom.map(function(p,i){
+    return khung(p + ': ' + so(tongPN[i][1]) + ' ca', thanh(mucCua(function(m){ return m.nhom === 'Phẫu thuật' && m.phanNhom === p; })));
+  }).join('');
+  $('cls').innerHTML = ['Khám bệnh','Cận lâm sàng','Xét nghiệm','Đơn thuốc'].map(function(n){
+    return khung(n, thanh(mucCua(function(m){ return m.nhom === n; })));
+  }).join('');
+
+  var thangs = [];
+  for (var i = 11; i >= 0; i--) { var d = new Date(DL.thang + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() - i); thangs.push(d.toISOString().slice(0,7)); }
+  $('xh').innerHTML = NHOM.map(function(n){
+    var v = thangs.map(function(t){ return (DL.xuHuong[n[0]] || {})[t] || 0; }), max = Math.max.apply(null, v) || 1;
+    return khung(n[1], '<div class="cotdoc">' + v.map(function(x,i){
+      return '<div title="' + thangs[i].slice(5) + '/' + thangs[i].slice(0,4) + ': ' + so(x) + '">' + (x ? so(x) : '') +
+        '<i style="height:' + (x / max * 80) + '%"></i>T' + Number(thangs[i].slice(5)) + '</div>';
+    }).join('') + '</div>');
+  }).join('');
+}
+
+function demTheo(ds, k, gt){ return gt.map(function(v){ return [v, ds.filter(function(x){ return x[k] === v; }).length]; }); }
+function chonCua(p, k){ return DL.phanHe[p].fields.filter(function(f){ return f.k === k; })[0].chon; }
+function phutTB(ds, ma){
+  var a = ds.filter(function(x){ return x.ma === ma && x.sl > 0; }), n = tong(a, function(x){ return x.sl; });
+  return n ? Math.round(tong(a, function(x){ return x.sl * x.phut; }) / n * 10) / 10 : 0;
+}
+
+function veCL(){
+  var sc = DL.phanHe.suco.ds.filter(function(x){ return x.ngay.slice(0,7) === DL.thang; });
+  var qt = DL.phanHe.quytrinh.ds, tc = DL.phanHe.tieuchi.ds, dt = DL.phanHe.detai.ds;
+  var banHanh = qt.filter(function(x){ return x.trangThai === 'Đã ban hành'; }).length;
+  var cham = tc.filter(function(x){ return x.mucNay; });
+  var nay = theoThang(DL.thang), cho = DL.danhMuc.filter(function(m){ return m.nhom === 'Thời gian chờ'; });
+  var mau = nay.filter(function(x){ return cho.some(function(m){ return m.ma === x.ma; }) && x.sl > 0; });
+  var n = tong(mau, function(x){ return x.sl; });
+  function the(ten, v, phu){ return '<div>' + ten + '<b>' + v + '</b><span class="mo">' + phu + '</span></div>'; }
+  $('kpiCL').innerHTML =
+    the(DL.nguoi.quanTri ? 'Sự cố y khoa' : 'Sự cố liên quan khoa', sc.length, sc.filter(function(x){ return x.trangThai !== 'Đã đóng'; }).length + ' chưa đóng') +
+    the('Quy trình đã ban hành', banHanh + '/' + qt.length, qt.length ? Math.round(banHanh / qt.length * 100) + '% hoàn thành' : 'Chưa nhập quy trình') +
+    the('Điểm tiêu chí trung bình', cham.length ? so(Math.round(tong(cham, function(x){ return Number(x.mucNay); }) / cham.length * 100) / 100) : '–',
+      'Đã chấm ' + cham.length + '/' + tc.length + ' tiêu chí') +
+    the('Cải tiến & NCKH', dt.length, dt.filter(function(x){ return x.trangThai === 'Hoàn thành'; }).length + ' hoàn thành') +
+    the('Thời gian chờ trung bình', n ? so(Math.round(tong(mau, function(x){ return x.sl * x.phut; }) / n)) + ' phút' : '–', 'Trên ' + so(n) + ' lượt đo trong tháng');
+  $('clSuCo').innerHTML = thanh(demTheo(sc, 'muc', chonCua('suco','muc')));
+  $('clQT').innerHTML = thanh(demTheo(qt, 'trangThai', chonCua('quytrinh','trangThai')));
+  var chua = tc.filter(function(x){ return x.mucTieu && Number(x.mucNay || 0) < Number(x.mucTieu); }).length;
+  $('clTC').innerHTML = thanh(demTheo(tc, 'mucNay', ['1','2','3','4','5']).map(function(c){ return ['Mức ' + c[0], c[1]]; })) +
+    '<p class="mo">' + chua + ' tiêu chí chưa đạt mức mục tiêu.</p>';
+  $('clDT').innerHTML = chonCua('detai','loai').map(function(l){
+    return '<h3>' + l + '</h3>' + thanh(demTheo(dt.filter(function(x){ return x.loai === l; }), 'trangThai', chonCua('detai','trangThai')));
+  }).join('');
+  $('clCho').innerHTML = thanh(cho.map(function(m){ return [m.ten, phutTB(nay, m.ma)]; }), ' phút');
+}
+
+function mucDuocNhap(){ return DL.danhMuc.filter(function(m){ return DL.nguoi.quanTri || m.khoa === DL.nguoi.khoa; }); }
+
+function veNhap(){
+  var nhom = $('nNhom').value, ngay = $('nNgay').value, cho = nhom === 'Thời gian chờ';
+  var ds = mucDuocNhap().filter(function(m){ return m.nhom === nhom; });
+  if (!ds.length) { $('oNhap').innerHTML = '<p>Khoa/phòng của bạn chưa được giao mục nhập số liệu (xem cột "Khoa nhập" trong sheet DanhMuc).</p>'; return; }
+  $('oNhap').innerHTML = '<div class="nhap mo"><span>Nội dung</span><span>' + (cho ? 'Số lượt đo' : 'Số lượng') + '</span><span>' + (cho ? 'Phút chờ TB' : '') + '</span></div>' +
+    ds.map(function(m){
+      var x = DL.soLieu.filter(function(r){ return r.ma === m.ma && r.ngay === ngay; })[0];
+      return '<div class="nhap" data-ma="' + esc(m.ma) + '"><span>' + esc(m.ten) + '</span><input type="number" min="0" aria-label="Số lượng ' + esc(m.ten) + '" value="' + (x ? x.sl : '') + '">' +
+        (cho ? '<input type="number" min="0" step="0.1" aria-label="Phút ' + esc(m.ten) + '" value="' + (x && x.phut ? x.phut : '') + '">' : '<span></span>') + '</div>';
+    }).join('');
+}
+
+function luuSL(e){
+  e.preventDefault();
+  var rows = [];
+  document.querySelectorAll('#oNhap [data-ma]').forEach(function(d){
+    var i = d.querySelectorAll('input');
+    if (i[0].value !== '') rows.push({ ma:d.dataset.ma, sl:i[0].value, phut:i[1] ? i[1].value : '' });
+  });
+  if (!rows.length) return bao('Chưa nhập số nào.');
+  var ngay = $('nNgay').value;
+  goi('luuSoLieu', [token, ngay, rows, ngay.slice(0,7)], function(d){ nhan(d); veNhap(); bao('Đã lưu số liệu.'); }, $('nutSL'));
+}
+
+function veForm(hs){
+  var p = DL.phanHe[tab], q = DL.nguoi;
+  hs = hs || {};
+  $('hsId').value = hs.id || '';
+  $('tieuDeHS').textContent = (hs.id ? 'Cập nhật: ' : 'Thêm mới: ') + p.ten;
+  $('formHS').classList.toggle('an', !hs.id && tab === 'tieuchi' && !q.quanTri);
+  $('truong').innerHTML = p.fields.filter(function(f){ return q.quanTri || !f.qt; }).map(function(f){
+    var v = hs[f.k] || (f.kieu === 'khoa' && !hs.id ? q.khoa : ''), a = ' id="f_' + f.k + '" data-k="' + f.k + '"' + (f.bb ? ' required' : ''), o;
+    if (f.chon || f.kieu === 'khoa') {
+      var khoaMinh = f.kieu === 'khoa' && !q.quanTri && tab !== 'suco';
+      var ds = f.chon || (khoaMinh ? [q.khoa] : DL.khoa);
+      o = '<select' + a + '><option value="">-- Chọn --</option>' + ds.map(function(x){ return '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>';
+    } else if (f.kieu === 'area') o = '<textarea rows="3" maxlength="3000"' + a + '>' + esc(v) + '</textarea>';
+    else o = '<input type="' + (f.kieu || 'text') + '"' + (f.kieu === 'number' ? ' min="0" max="100"' : '') + a + ' value="' + esc(v) + '">';
+    return '<div class="' + (f.kieu === 'area' ? 'rong' : '') + '"><label for="f_' + f.k + '">' + esc(f.ten) + '</label>' + o + '</div>';
+  }).join('');
+}
+
+function veDS(){
+  var p = DL.phanHe[tab], q = DL.nguoi, tu = $('tim').value.toLowerCase();
+  var cot = p.fields.filter(function(f){ return f.kieu !== 'area'; });
+  var dai = p.fields.filter(function(f){ return f.kieu === 'area'; });
+  var ds = p.ds.filter(function(x){ return !tu || p.fields.map(function(f){ return x[f.k]; }).join(' ').toLowerCase().indexOf(tu) >= 0; });
+  $('ds').innerHTML = ds.length ? '<table><thead><tr>' + cot.map(function(f){ return '<th>' + esc(f.ten) + '</th>'; }).join('') + '<th></th></tr></thead><tbody>' +
+    ds.map(function(x){
+      var sua = q.quanTri || (tab !== 'suco' && x.khoa === q.khoa);
+      var ghiChu = dai.map(function(f){ return x[f.k] ? '<br><span class="mo">' + esc(x[f.k]) + '</span>' : ''; }).join('');
+      return '<tr>' + cot.map(function(f, i){ return '<td>' + esc(f.kieu === 'date' ? ngayVN(x[f.k]) : x[f.k]) + (i === 0 ? ghiChu : '') + '</td>'; }).join('') +
+        '<td>' + (sua ? '<button onclick="sua(\'' + esc(x.id) + '\')">Cập nhật</button>' : '') + '</td></tr>';
+    }).join('') + '</tbody></table>' : '<p class="mo">Chưa có hồ sơ.</p>';
+}
+
+function sua(id){
+  veForm(DL.phanHe[tab].ds.filter(function(x){ return x.id === id; })[0]);
+  $('formHS').scrollIntoView({behavior:'smooth'});
+}
+
+function luuHS(e){
+  e.preventDefault();
+  var d = { id: $('hsId').value }, p = tab;
+  document.querySelectorAll('#truong [data-k]').forEach(function(o){ d[o.dataset.k] = o.value; });
+  goi('luuHoSo', [token, p, d, $('thang').value], function(kq){
+    nhan(kq); if (tab === p) { veForm(); veDS(); } bao('Đã lưu.');
+  }, $('nutHS'));
+}
+</script>
+</body>
+</html>
