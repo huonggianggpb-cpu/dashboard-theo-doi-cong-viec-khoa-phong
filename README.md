@@ -21,3 +21,8 @@ Không đưa mã đăng nhập hoặc dữ liệu bệnh viện vào kho mã nà
 ## App thứ hai: hoạt động chuyên môn
 
 Thư mục `hoat-dong-chuyen-mon/`. Tạo **dự án Apps Script mới**, dán 2 tệp trong thư mục này, rồi cài đặt theo các bước ở trên.
+
+## App thứ ba: báo cáo sự cố y khoa (TT 43/2018/TT-BYT)
+
+Thư mục `bao-cao-su-co/`. Tạo **dự án Apps Script mới**, dán `Code.gs` vào `Mã.gs` và `Index.html` vào tệp HTML tên `Index`, chạy `caiDat`, rồi triển khai.
+Danh mục sự cố nghiêm trọng của bệnh viện được dán vào sheet `SuCoNghiemTrong`, không đưa vào kho mã.
