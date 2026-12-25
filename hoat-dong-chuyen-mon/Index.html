@@ -25,21 +25,11 @@
   .mo{color:var(--mo);font-size:12px}
   .doi{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
   @media(max-width:420px){.doi{grid-template-columns:1fr}}
-  svg{display:block;width:100%;height:auto}
-  svg text{font-size:11px;fill:var(--mo)}
-  .tron{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-  .tron svg{width:150px;flex:none;margin:0 auto}
-  .tron svg .giua{font-size:22px;font-weight:bold;fill:#1d2b3a}
-  .chu{flex:1;min-width:160px}
-  .chu p{display:flex;gap:6px;align-items:baseline;margin:4px 0}
-  .chu i{width:10px;height:10px;border-radius:2px;flex:none}
-  .chu span{flex:1}
-  .cay{position:relative;height:260px}
-  .cay div{position:absolute;border:1px solid #fff;border-radius:4px;overflow:hidden;padding:4px 6px;font-size:12px;line-height:1.25}
-  .buoc{display:flex;gap:2px;flex-wrap:wrap}
-  .buoc div{flex:1;min-width:80px;text-align:center;padding:10px 4px;background:#eef4fa;font-size:12px;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%)}
-  .buoc b{display:block;font-size:22px}
-  .buoc .co{background:#cce3fd}
+  .ngang{display:grid;grid-template-columns:minmax(100px,190px) 1fr 52px;gap:8px;align-items:center;margin:6px 0}
+  .ngang i{display:block;height:12px;background:var(--cot);border-radius:0 4px 4px 0}
+  .cotdoc{display:flex;gap:4px;align-items:flex-end;height:120px}
+  .cotdoc div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:10px;color:var(--mo)}
+  .cotdoc i{display:block;width:70%;background:var(--cot);border-radius:4px 4px 0 0}
   .cuon{overflow-x:auto}
   table{width:100%;border-collapse:collapse}
   th,td{text-align:left;padding:8px;border-bottom:1px solid var(--vien);vertical-align:top}
@@ -87,7 +77,6 @@
         <div class="the"><h2>Mức đạt của tiêu chí chất lượng</h2><div id="clTC"></div></div>
         <div class="the"><h2>Đề án cải tiến và nghiên cứu khoa học</h2><div id="clDT"></div></div>
         <div class="the"><h2>Thời gian chờ trung bình (phút)</h2><div id="clCho"></div></div>
-        <div class="the"><h2>Thời gian chờ theo ngày (phút)</h2><div id="clChoNgay"></div></div>
       </div>
     </section>
 
@@ -161,7 +150,7 @@ function vao(e){
 function thoat(){
   token = null; DL = null;
   $('ai').textContent = '';
-  ['kpiCM','pt','cls','xh','kpiCL','clSuCo','clQT','clTC','clDT','clCho','clChoNgay','oNhap','truong','ds','nNhom'].forEach(function(i){ $(i).innerHTML = ''; });
+  ['kpiCM','pt','cls','xh','kpiCL','clSuCo','clQT','clTC','clDT','clCho','oNhap','truong','ds','nNhom'].forEach(function(i){ $(i).innerHTML = ''; });
   ['ungDung','nutTai','nutThoat'].forEach(function(i){ $(i).classList.add('an'); });
   $('dangNhap').classList.remove('an');
 }
@@ -190,86 +179,13 @@ function moTab(t){
   if (hs) { $('tim').value = ''; veForm(); veDS(); }
 }
 
-/* Màu đi theo thứ tự danh mục, không đổi khi số liệu thay đổi */
-var MAU = ['#257de0','#f47230','#00b894','#f2a600','#ee7fac','#008a17','#6a4ce2','#ec4647'];
-var TRONG = '<p class="mo">Chưa có số liệu.</p>';
-
-/* Biểu đồ vành khuyên. cap: [[tên, số]] */
-function vanh(cap, mau){
-  var t = tong(cap, function(c){ return c[1]; });
-  if (!t) return TRONG;
-  if (cap.length > 8) cap = cap.slice(0,7).concat([['Mục khác', tong(cap.slice(7), function(c){ return c[1]; })]]);
-  mau = mau || MAU;
-  var dau = 0, cung = '', chu = '', ho = cap.filter(function(c){ return c[1]; }).length > 1 ? 0.6 : 0;
-  cap.forEach(function(c,i){
-    var p = c[1] / t * 100, tip = esc(c[0]) + ': ' + so(c[1]) + ' (' + so(Math.round(p * 10) / 10) + '%)';
-    if (c[1]) cung += '<circle cx="21" cy="21" r="15.915" fill="none" stroke="' + mau[i] + '" stroke-width="7" stroke-dasharray="' +
-      Math.max(p - ho, 0.4) + ' ' + (100 - Math.max(p - ho, 0.4)) + '" stroke-dashoffset="' + (25 - dau) + '"><title>' + tip + '</title></circle>';
-    dau += p;
-    chu += '<p title="' + tip + '"><i style="background:' + mau[i] + '"></i><span>' + esc(c[0]) + '</span><b>' + so(c[1]) +
-      '</b><span class="mo" style="flex:none;width:34px;text-align:right">' + Math.round(p) + '%</span></p>';
-  });
-  return '<div class="tron"><svg viewBox="0 0 42 42" role="img">' + cung + '<text class="giua" x="21" y="21" text-anchor="middle" dominant-baseline="central" style="font-size:7px">' +
-    so(t) + '</text></svg><div class="chu">' + chu + '</div></div>';
-}
-
-/* Biểu đồ ô (treemap): diện tích tỷ lệ với số lượng */
-function cay(cap){
-  var ds = cap.filter(function(c){ return c[1] > 0; }).sort(function(a,b){ return b[1] - a[1]; });
-  if (!ds.length) return TRONG;
-  var max = ds[0][1], o = '';
-  (function chia(a, x, y, w, h){
-    if (a.length === 1) {
-      var c = a[0], dam = c[1] / max > 0.6;
-      o += '<div title="' + esc(c[0]) + ': ' + so(c[1]) + '" style="left:' + x + '%;top:' + y + '%;width:' + w + '%;height:' + h + '%;background:' +
-        (dam ? '#1b64be;color:#fff' : c[1] / max > 0.3 ? '#84b9f3' : '#cce3fd') + '">' + esc(c[0]) + '<br><b>' + so(c[1]) + '</b></div>';
-      return;
-    }
-    var t = tong(a, function(c){ return c[1]; }), s = 0, i = 0;
-    while (i < a.length - 1 && s + a[i][1] / 2 < t / 2) s += a[i++][1];
-    var r = s / t;
-    if (w >= h * 0.6) { chia(a.slice(0,i), x, y, w * r, h); chia(a.slice(i), x + w * r, y, w * (1 - r), h); }
-    else { chia(a.slice(0,i), x, y, w, h * r); chia(a.slice(i), x, y + h * r, w, h * (1 - r)); }
-  })(ds, 0, 0, 100, 100);
-  return '<div class="cay">' + o + '</div>';
-}
-
-/* Biểu đồ đường có tô nền. null = chưa có số liệu */
-function duong(nhan, gt, donVi){
-  if (!gt.some(function(v){ return v; })) return TRONG;
-  var max = Math.max.apply(null, gt.map(function(v){ return v || 0; })) || 1;
-  var x = function(i){ return gt.length > 1 ? 20 + i * 320 / (gt.length - 1) : 180; };
-  var y = function(v){ return 130 - v / max * 108; };
-  var diem = [], cham = '', truc = '', buoc = Math.ceil(gt.length / 12);
-  gt.forEach(function(v,i){
-    if (i % buoc === 0) truc += '<text x="' + x(i) + '" y="146" text-anchor="middle">' + esc(nhan[i]) + '</text>';
-    if (v === null) return;
-    diem.push(x(i) + ',' + y(v));
-    cham += '<circle cx="' + x(i) + '" cy="' + y(v) + '" r="4" fill="#257de0" stroke="#fff" stroke-width="2"><title>' + esc(nhan[i]) + ': ' + so(v) + (donVi || '') + '</title></circle>';
-    if (v === max || i === gt.length - 1) cham += '<text x="' + x(i) + '" y="' + (y(v) - 8) + '" text-anchor="middle">' + so(v) + '</text>';
-  });
-  var day = diem.length > 1 ? '<polygon fill="#257de0" opacity=".12" points="' + diem[0].split(',')[0] + ',130 ' + diem.join(' ') + ' ' + diem[diem.length-1].split(',')[0] + ',130"/>' : '';
-  return '<svg viewBox="0 0 360 150" role="img"><line x1="10" x2="350" y1="130" y2="130" stroke="#dbe3ec"/>' + day +
-    '<polyline fill="none" stroke="#257de0" stroke-width="2" points="' + diem.join(' ') + '"/>' + cham + truc + '</svg>';
-}
-
-/* Biểu đồ radar, thang 0-5 */
-function radar(ten, nay, mucTieu){
-  if (!nay.concat(mucTieu).some(function(v){ return v; })) return TRONG;
-  var n = ten.length;
-  function diem(i, v){ var g = Math.PI * 2 * i / n - Math.PI / 2; return (150 + Math.cos(g) * v * 18) + ',' + (115 + Math.sin(g) * v * 18); }
-  function vong(gt){ return gt.map(function(v,i){ return diem(i, v); }).join(' '); }
-  var luoi = [1,2,3,4,5].map(function(m){ return '<polygon fill="none" stroke="#dbe3ec" points="' + vong(ten.map(function(){ return m; })) + '"/>'; }).join('');
-  var chu = ten.map(function(t,i){ var p = diem(i, 5.7).split(','); return '<text x="' + p[0] + '" y="' + p[1] + '" text-anchor="middle">' + esc(t) + ' · ' + so(nay[i]) + '</text>'; }).join('');
-  return '<svg viewBox="0 0 300 230" role="img">' + luoi +
-    '<polygon fill="none" stroke="#f47230" stroke-width="2" stroke-dasharray="4 3" points="' + vong(mucTieu) + '"/>' +
-    '<polygon fill="#257de0" fill-opacity=".2" stroke="#257de0" stroke-width="2" points="' + vong(nay) + '"/>' + chu + '</svg>' +
-    '<p class="mo"><b style="color:#257de0">━</b> Mức hiện tại &nbsp; <b style="color:#f47230">┅</b> Mức mục tiêu (trung bình theo phần, thang 1–5)</p>';
-}
-
-/* Sơ đồ các giai đoạn */
-function buoc(cap){
-  return '<div class="buoc">' + cap.map(function(c){ return '<div class="' + (c[1] ? 'co' : '') + '"><b>' + c[1] + '</b>' + esc(c[0]) + '</div>'; }).join('') + '</div>';
+function thanh(cap, donVi){
+  var max = Math.max.apply(null, cap.map(function(c){ return c[1]; }).concat([0]));
+  if (!max) return '<p class="mo">Chưa có số liệu.</p>';
+  return cap.map(function(c){
+    return '<div class="ngang" title="' + esc(c[0]) + ': ' + so(c[1]) + (donVi || '') + '"><span>' + esc(c[0]) +
+      '</span><span><i style="width:' + (c[1] / max * 100) + '%"></i></span><b>' + so(c[1]) + '</b></div>';
+  }).join('');
 }
 
 function theoThang(t){
@@ -288,25 +204,28 @@ function veCM(){
       (p > 0 ? '▲ +' : p < 0 ? '▼ ' : '') + so(p) + '% so cùng kỳ tháng trước') + '</span></div>';
   }).join('');
 
-  function mucCua(f){ return DL.danhMuc.filter(f).map(function(m){ return [m.ten, tongMuc(nay, m.ma)]; }); }
+  function mucCua(f){ return DL.danhMuc.filter(f).map(function(m){ return [m.ten, tongMuc(nay, m.ma)]; })
+    .sort(function(a,b){ return b[1] - a[1]; }); }
   function khung(ten, noiDung){ return '<div class="the"><h2>' + esc(ten) + '</h2>' + noiDung + '</div>'; }
   var phanNhom = [];
   DL.danhMuc.forEach(function(m){ if (m.nhom === 'Phẫu thuật' && phanNhom.indexOf(m.phanNhom) < 0) phanNhom.push(m.phanNhom); });
   var tongPN = phanNhom.map(function(p){
     return [p, tong(mucCua(function(m){ return m.nhom === 'Phẫu thuật' && m.phanNhom === p; }), function(c){ return c[1]; })]; });
-  $('pt').innerHTML = khung('Tỷ trọng theo nhóm phẫu thuật', vanh(tongPN)) + phanNhom.map(function(p,i){
-    return khung(p + ': ' + so(tongPN[i][1]) + ' ca', vanh(mucCua(function(m){ return m.nhom === 'Phẫu thuật' && m.phanNhom === p; })));
+  $('pt').innerHTML = khung('Tổng theo nhóm phẫu thuật', thanh(tongPN)) + phanNhom.map(function(p,i){
+    return khung(p + ': ' + so(tongPN[i][1]) + ' ca', thanh(mucCua(function(m){ return m.nhom === 'Phẫu thuật' && m.phanNhom === p; })));
   }).join('');
   $('cls').innerHTML = ['Khám bệnh','Cận lâm sàng','Xét nghiệm','Đơn thuốc'].map(function(n){
-    var ds = mucCua(function(m){ return m.nhom === n; });
-    return khung(n, n === 'Cận lâm sàng' || n === 'Xét nghiệm' ? cay(ds) : vanh(ds));
+    return khung(n, thanh(mucCua(function(m){ return m.nhom === n; })));
   }).join('');
 
   var thangs = [];
   for (var i = 11; i >= 0; i--) { var d = new Date(DL.thang + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() - i); thangs.push(d.toISOString().slice(0,7)); }
   $('xh').innerHTML = NHOM.map(function(n){
-    var v = thangs.map(function(t){ var x = (DL.xuHuong[n[0]] || {})[t]; return x === undefined ? null : x; });
-    return khung(n[1], duong(thangs.map(function(t){ return 'T' + Number(t.slice(5)); }), v));
+    var v = thangs.map(function(t){ return (DL.xuHuong[n[0]] || {})[t] || 0; }), max = Math.max.apply(null, v) || 1;
+    return khung(n[1], '<div class="cotdoc">' + v.map(function(x,i){
+      return '<div title="' + thangs[i].slice(5) + '/' + thangs[i].slice(0,4) + ': ' + so(x) + '">' + (x ? so(x) : '') +
+        '<i style="height:' + (x / max * 80) + '%"></i>T' + Number(thangs[i].slice(5)) + '</div>';
+    }).join('') + '</div>');
   }).join('');
 }
 
@@ -333,27 +252,15 @@ function veCL(){
       'Đã chấm ' + cham.length + '/' + tc.length + ' tiêu chí') +
     the('Cải tiến & NCKH', dt.length, dt.filter(function(x){ return x.trangThai === 'Hoàn thành'; }).length + ' hoàn thành') +
     the('Thời gian chờ trung bình', n ? so(Math.round(tong(mau, function(x){ return x.sl * x.phut; }) / n)) + ' phút' : '–', 'Trên ' + so(n) + ' lượt đo trong tháng');
-  $('clSuCo').innerHTML = vanh(demTheo(sc, 'muc', chonCua('suco','muc')), ['#84b9f3','#338ced','#1b64be','#0e3d7e']) +
-    (sc.length ? '<h3>Theo loại sự cố</h3>' + vanh(demTheo(sc, 'loai', chonCua('suco','loai'))) : '');
-  $('clQT').innerHTML = vanh(demTheo(qt, 'trangThai', chonCua('quytrinh','trangThai')));
+  $('clSuCo').innerHTML = thanh(demTheo(sc, 'muc', chonCua('suco','muc')));
+  $('clQT').innerHTML = thanh(demTheo(qt, 'trangThai', chonCua('quytrinh','trangThai')));
   var chua = tc.filter(function(x){ return x.mucTieu && Number(x.mucNay || 0) < Number(x.mucTieu); }).length;
-  var phan = ['A','B','C','D','E'];
-  function tbPhan(k){ return phan.map(function(c){
-    var a = tc.filter(function(x){ return x.ma.charAt(0).toUpperCase() === c && x[k]; });
-    return a.length ? Math.round(tong(a, function(x){ return Number(x[k]); }) / a.length * 10) / 10 : 0; }); }
-  $('clTC').innerHTML = radar(phan.map(function(c){ return 'Phần ' + c; }), tbPhan('mucNay'), tbPhan('mucTieu')) +
+  $('clTC').innerHTML = thanh(demTheo(tc, 'mucNay', ['1','2','3','4','5']).map(function(c){ return ['Mức ' + c[0], c[1]]; })) +
     '<p class="mo">' + chua + ' tiêu chí chưa đạt mức mục tiêu.</p>';
   $('clDT').innerHTML = chonCua('detai','loai').map(function(l){
-    return '<h3>' + l + '</h3>' + buoc(demTheo(dt.filter(function(x){ return x.loai === l; }), 'trangThai', chonCua('detai','trangThai')));
+    return '<h3>' + l + '</h3>' + thanh(demTheo(dt.filter(function(x){ return x.loai === l; }), 'trangThai', chonCua('detai','trangThai')));
   }).join('');
-  $('clCho').innerHTML = '<div class="buoc">' + cho.map(function(m){
-    var v = phutTB(nay, m.ma);
-    return '<div class="' + (v ? 'co' : '') + '"><b>' + (v ? so(v) : '–') + '</b>' + esc(m.ten) + '</div>'; }).join('') + '</div>';
-  var theoNgay = {};
-  mau.forEach(function(x){ var o = theoNgay[x.ngay] = theoNgay[x.ngay] || [0,0]; o[0] += x.sl * x.phut; o[1] += x.sl; });
-  var cacNgay = Object.keys(theoNgay).sort();
-  $('clChoNgay').innerHTML = duong(cacNgay.map(function(d){ return d.slice(8) + '/' + d.slice(5,7); }),
-    cacNgay.map(function(d){ return Math.round(theoNgay[d][0] / theoNgay[d][1]); }), ' phút');
+  $('clCho').innerHTML = thanh(cho.map(function(m){ return [m.ten, phutTB(nay, m.ma)]; }), ' phút');
 }
 
 function mucDuocNhap(){ return DL.danhMuc.filter(function(m){ return DL.nguoi.quanTri || m.khoa === DL.nguoi.khoa; }); }
