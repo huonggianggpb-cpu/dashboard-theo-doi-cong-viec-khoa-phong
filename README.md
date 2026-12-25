@@ -1,1 +1,14 @@
 # dashboard-theo-doi-cong-viec-khoa-phong
+
+Web theo dõi công việc các khoa/phòng, chạy trên Google Apps Script, dữ liệu lưu trong Google Sheet.
+
+- `Code.gs`: phần máy chủ (dán vào `Mã.gs`)
+- `Index.html`: giao diện (tạo tệp HTML tên `Index`)
+
+## Cài đặt
+1. Dán 2 tệp vào dự án Apps Script rồi lưu.
+2. Chọn hàm `caiDat`, bấm **Chạy** và cấp quyền.
+3. Mở Google Sheet vừa tạo trên Drive, sheet `KhoaPhong`, để lấy mã đăng nhập.
+4. **Triển khai → Ứng dụng web** (Thực thi: Tôi; Truy cập: Bất kỳ ai), rồi mở link `/exec`.
+
+Không đưa mã đăng nhập hoặc dữ liệu bệnh viện vào kho mã này.
