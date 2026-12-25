@@ -43,6 +43,14 @@
   .luoi{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
   .rong{grid-column:1/-1}
   .mo{color:var(--mo);font-size:12px}
+  .doi{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:850px){.doi{grid-template-columns:1fr}}
+  .kpi svg{display:block;width:100%;height:36px;margin-top:6px}
+  .ngang{display:grid;grid-template-columns:minmax(120px,210px) 1fr 50px;gap:8px;align-items:center;margin:6px 0}
+  .ngang .thanh{background:none;border-radius:0}
+  .ngang .thanh i{border-radius:0 4px 4px 0;background:#2a78d6}
+  .o{text-align:center;white-space:nowrap}
+  .dat{background:#e3f4e3}.khong{background:#fbe4e4}
   #dangNhap{max-width:380px;margin:50px auto}
   #dangNhap>*{margin-bottom:12px}
   #tb{position:fixed;right:16px;bottom:16px;background:#1d2b3a;color:#fff;padding:12px 16px;border-radius:8px;max-width:340px;z-index:9}
@@ -50,7 +58,7 @@
 </head>
 <body>
 <header>
-  <h1>BỆNH VIỆN MẮT VIỆT MỸ SÀI GÒN<br><small>Theo dõi công việc các khoa/phòng</small></h1>
+  <h1>BỆNH VIỆN MẮT VIỆT MỸ SÀI GÒN<br><small>Quản lý chất lượng và hoạt động bệnh viện</small></h1>
   <span id="ai"></span>
   <button id="nutTai" class="an" onclick="taiLai()">Làm mới</button>
   <button id="nutThoat" class="an" onclick="thoat()">Đăng xuất</button>
@@ -65,12 +73,97 @@
 
 <div id="ungDung" class="an">
   <nav>
-    <button data-tab="dash" class="chon">Dashboard</button>
+    <button data-tab="tq" class="chon">Tổng quan</button>
+    <button data-tab="hd">Nhập số liệu ngày</button>
+    <button data-tab="cs">Chỉ số chất lượng</button>
+    <button data-tab="sc">Sự cố y khoa</button>
+    <button data-tab="dash">Tiến độ công việc</button>
     <button data-tab="viec">Danh sách công việc</button>
     <button data-tab="nhap">Nhập công việc</button>
   </nav>
   <main>
-    <section id="tab-dash">
+    <section id="tab-tq">
+      <div class="the"><label for="kyThang">Tháng theo dõi</label><input type="month" id="kyThang" style="max-width:220px" onchange="veTongQuan()"></div>
+      <div class="kpi" id="kpiHD"></div>
+      <div class="doi">
+        <div class="the"><h2>Lượt khám theo khoa/phòng</h2><div id="khamKhoa"></div></div>
+        <div class="the"><h2>Phẫu thuật theo khoa/phòng</h2><div id="ptKhoa"></div></div>
+      </div>
+      <div class="the"><h2>Công suất sử dụng giường</h2><div class="cuon" id="giuong"></div></div>
+      <div class="doi">
+        <div class="the"><h2>Sự cố theo mức độ</h2><div id="scMuc"></div></div>
+        <div class="the"><h2>Sự cố theo loại</h2><div id="scLoai"></div></div>
+      </div>
+      <div class="the"><h2>Chỉ số chất lượng chưa đạt trong tháng</h2><div class="cuon" id="chuaDat"></div></div>
+    </section>
+
+    <section id="tab-hd" class="an">
+      <form class="the" onsubmit="luuHD(event)">
+        <h2>Số liệu hoạt động trong ngày</h2>
+        <div class="luoi">
+          <div><label for="hNgay">Ngày</label><input type="date" id="hNgay" required onchange="dienHD()"></div>
+          <div><label for="hKhoa">Khoa/Phòng</label><select id="hKhoa" onchange="dienHD()"></select></div>
+          <div><label for="hKham">Lượt khám</label><input type="number" min="0" id="hKham"></div>
+          <div><label for="hPT">Số ca phẫu thuật</label><input type="number" min="0" id="hPT"></div>
+          <div><label for="hGiuong">Giường kế hoạch</label><input type="number" min="0" id="hGiuong"></div>
+          <div><label for="hNoiTru">Người bệnh nội trú đang nằm</label><input type="number" min="0" id="hNoiTru"></div>
+        </div>
+        <p class="mo">Nhập lại cùng ngày và khoa sẽ ghi đè số cũ. Khoa không có giường thì để 0.</p>
+        <button class="chinh" id="nutHD">Lưu số liệu</button>
+      </form>
+      <div class="the"><h2>Số liệu đã nhập gần đây</h2><div class="cuon" id="hdGanDay"></div></div>
+    </section>
+
+    <section id="tab-cs" class="an">
+      <div class="the">
+        <h2 id="tieuDeCS">Theo dõi chỉ số theo tháng</h2>
+        <div class="loc"><select id="csLoc" onchange="veChiSo()" aria-label="Lọc khoa/phòng"></select>
+          <select id="csNam" onchange="veChiSo()" aria-label="Năm"></select></div>
+        <div class="cuon" id="bangCS"></div>
+        <p class="mo">✔ đạt mục tiêu · ✘ chưa đạt · – chưa nhập. Rê chuột vào ô để xem tử số, mẫu số và phân tích.</p>
+      </div>
+      <form class="the" onsubmit="luuKQ(event)">
+        <h2>Nhập kết quả chỉ số</h2>
+        <div class="luoi">
+          <div class="rong"><label for="kMa">Chỉ số</label><select id="kMa" required onchange="dienKQ()"></select></div>
+          <div><label for="kThang">Tháng</label><input type="month" id="kThang" required onchange="dienKQ()"></div>
+          <div><label for="kTu">Tử số (hoặc số lượng)</label><input type="number" min="0" id="kTu" required></div>
+          <div><label for="kMau">Mẫu số</label><input type="number" min="0" id="kMau"></div>
+          <div class="rong"><label for="kGhiChu">Phân tích nguyên nhân / Hành động cải tiến</label><textarea id="kGhiChu" rows="3" maxlength="2000"></textarea></div>
+        </div>
+        <p><button class="chinh" id="nutKQ">Lưu kết quả</button></p>
+      </form>
+    </section>
+
+    <section id="tab-sc" class="an">
+      <form class="the" id="formSC" onsubmit="guiSC(event)">
+        <h2>Báo cáo sự cố y khoa</h2>
+        <p class="mo">Không ghi họ tên, số hồ sơ hay thông tin nhận diện người bệnh và nhân viên.</p>
+        <div class="luoi">
+          <div><label for="sNgay">Ngày xảy ra</label><input type="date" id="sNgay" required></div>
+          <div><label for="sKhoa">Nơi xảy ra</label><select id="sKhoa" required></select></div>
+          <div><label for="sLoai">Loại sự cố</label><select id="sLoai" required></select></div>
+          <div><label for="sMuc">Mức độ</label><select id="sMuc" required></select></div>
+          <div class="rong"><label for="sMoTa">Mô tả sự cố</label><textarea id="sMoTa" rows="4" required maxlength="3000"></textarea></div>
+          <div class="rong"><label for="sXuTri">Xử trí ban đầu</label><textarea id="sXuTri" rows="2" maxlength="2000"></textarea></div>
+        </div>
+        <p><button class="chinh" id="nutSC">Gửi báo cáo</button></p>
+      </form>
+      <form class="the an" id="formXL" onsubmit="luuXL(event)">
+        <h2 id="tieuDeXL">Xử lý sự cố</h2>
+        <input type="hidden" id="xMa">
+        <div class="luoi">
+          <div><label for="xMuc">Mức độ</label><select id="xMuc"></select></div>
+          <div><label for="xTT">Trạng thái</label><select id="xTT"></select></div>
+          <div class="rong"><label for="xNN">Nguyên nhân gốc</label><textarea id="xNN" rows="3" maxlength="2000"></textarea></div>
+          <div class="rong"><label for="xKP">Hành động khắc phục, phòng ngừa</label><textarea id="xKP" rows="3" maxlength="2000"></textarea></div>
+        </div>
+        <p><button class="chinh" id="nutXL">Lưu xử lý</button></p>
+      </form>
+      <div class="the"><h2>Danh sách sự cố</h2><div class="cuon" id="bangSC"></div></div>
+    </section>
+
+    <section id="tab-dash" class="an">
       <div class="kpi" id="kpi"></div>
       <div class="hai">
         <div class="the"><h2>Tỷ lệ trạng thái</h2><div id="tron"></div></div>
@@ -154,7 +247,7 @@ function vao(e){
   goi('dangNhap', [$('dnKhoa').value, $('dnMa').value], function(kq){
     token = kq.token; $('dnMa').value = '';
     goi('layDuLieu', [token], function(d){
-      nhan(d); xoaForm(); moTab('dash');
+      nhan(d); xoaForm(); moTab('tq'); taiCL();
       $('dangNhap').classList.add('an');
       ['ungDung','nutTai','nutThoat'].forEach(function(i){ $(i).classList.remove('an'); });
     });
@@ -162,13 +255,13 @@ function vao(e){
 }
 
 function thoat(){
-  token = null; DL = null;
+  token = null; DL = null; CL = null; xoaManHinhCL();
   $('ai').textContent = '';
   ['ungDung','nutTai','nutThoat','lichSu'].forEach(function(i){ $(i).classList.add('an'); });
   $('dangNhap').classList.remove('an');
 }
 
-function taiLai(){ if (token) goi('layDuLieu', [token], nhan, $('nutTai')); }
+function taiLai(){ if (token) { goi('layDuLieu', [token], nhan, $('nutTai')); taiCL(); } }
 setInterval(function(){ if (token && !document.hidden) taiLai(); }, 120000);
 
 function trangThai(v){
@@ -265,7 +358,7 @@ function veBang(){
 }
 
 function moTab(ten){
-  ['dash','viec','nhap'].forEach(function(t){ $('tab-' + t).classList.toggle('an', t !== ten); });
+  ['tq','hd','cs','sc','dash','viec','nhap'].forEach(function(t){ $('tab-' + t).classList.toggle('an', t !== ten); });
   document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('chon', b.dataset.tab === ten); });
 }
 document.querySelectorAll('nav button').forEach(function(b){ b.onclick = function(){ moTab(b.dataset.tab); }; });
@@ -315,6 +408,213 @@ function xemLichSu(id){
     }).join('');
     o.classList.remove('an'); o.scrollIntoView({behavior:'smooth'});
   });
+}
+</script>
+<script>
+var CL = null;
+
+function taiCL(){ if (token) goi('layChatLuong', [token], nhanCL); }
+function dat(c, x){ return c.chieu === '<=' ? x <= c.mucTieu : x >= c.mucTieu; }
+function so(n){ return Number(n).toLocaleString('vi-VN'); }
+function tong(a, f){ return a.reduce(function(s, x){ return s + x[f]; }, 0); }
+function dsChon(a){ return a.map(tuyChon).join(''); }
+function datChon(id, html){ var e = $(id), cu = e.value; e.innerHTML = html; if (cu) e.value = cu; if (e.selectedIndex < 0) e.selectedIndex = 0; }
+
+function xoaManHinhCL(){
+  ['kpiHD','khamKhoa','ptKhoa','giuong','scMuc','scLoai','chuaDat','hdGanDay','bangCS','bangSC'].forEach(function(i){ $(i).innerHTML = ''; });
+  $('formSC').reset(); $('formXL').classList.add('an');
+}
+
+function nhanCL(d){
+  if (!token || !DL) return;
+  var lanDau = !CL;
+  CL = d;
+  var q = DL.nguoiDung, thang = d.homNay.slice(0,7);
+  var khoaNhap = q.quanTri ? DL.khoa : [q.khoa];
+  datChon('hKhoa', dsChon(khoaNhap));
+  datChon('sKhoa', '<option value="">-- Chọn --</option>' + dsChon(DL.khoa));
+  datChon('sLoai', '<option value="">-- Chọn --</option>' + dsChon(d.dmLoai));
+  datChon('sMuc', '<option value="">-- Chọn --</option>' + dsChon(d.dmMuc));
+  $('xMuc').innerHTML = $('xMuc').innerHTML || dsChon(d.dmMuc);
+  $('xTT').innerHTML = $('xTT').innerHTML || dsChon(d.dmTrangThai);
+  datChon('kMa', '<option value="">-- Chọn --</option>' + d.chiSo.filter(function(c){ return q.quanTri || c.khoa === q.khoa; })
+    .map(function(c){ return '<option value="' + esc(c.ma) + '">' + esc(c.ma + ' · ' + c.ten + ' (' + c.khoa + ')') + '</option>'; }).join(''));
+  datChon('csLoc', '<option value="">Tất cả khoa/phòng</option>' + dsChon(DL.khoa));
+  var nam = {}; nam[thang.slice(0,4)] = 1; d.ketQua.forEach(function(k){ nam[k.thang.slice(0,4)] = 1; });
+  datChon('csNam', dsChon(Object.keys(nam).sort().reverse()));
+  if (lanDau) {
+    $('kyThang').value = thang; $('kThang').value = thang;
+    $('hNgay').value = d.homNay; $('sNgay').value = d.homNay;
+    dienHD();
+  }
+  veTongQuan(); veHD(); veChiSo(); veSuCo();
+}
+
+function thangTruoc(t){ var d = new Date(t + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0,7); }
+
+function congSuat(a){
+  var co = a.filter(function(x){ return x.giuong > 0; }), g = tong(co, 'giuong');
+  return g ? Math.round(tong(co, 'noiTru') / g * 1000) / 10 : null;
+}
+
+function duong(ds){
+  if (ds.length < 2) return '';
+  var max = Math.max.apply(null, ds) || 1;
+  var p = ds.map(function(v,i){ return (i / (ds.length - 1) * 196 + 2).toFixed(1) + ',' + (32 - v / max * 28).toFixed(1); }).join(' ');
+  return '<svg viewBox="0 0 200 36" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="#2a78d6" stroke-width="2" vector-effect="non-scaling-stroke" points="' + p + '"/></svg>';
+}
+
+function thanhNgang(cap){
+  cap = cap.filter(function(c){ return c[1] > 0; });
+  if (!cap.length) return '<p class="mo">Chưa có số liệu trong tháng.</p>';
+  var max = Math.max.apply(null, cap.map(function(c){ return c[1]; }));
+  return cap.map(function(c){
+    return '<div class="ngang" title="' + esc(c[0]) + ': ' + so(c[1]) + '"><span>' + esc(c[0]) +
+      '</span><span class="thanh"><i style="width:' + (c[1] / max * 100) + '%"></i></span><b>' + so(c[1]) + '</b></div>';
+  }).join('');
+}
+
+function veTongQuan(){
+  if (!CL) return;
+  var t = $('kyThang').value || CL.homNay.slice(0,7), tr = thangTruoc(t);
+  var nay = CL.hoatDong.filter(function(x){ return x.ngay.slice(0,7) === t; });
+  // Tháng đang chạy thì so với cùng số ngày của tháng trước
+  var hetNgay = t === CL.homNay.slice(0,7) ? CL.homNay.slice(8) : '31';
+  var truoc = CL.hoatDong.filter(function(x){ return x.ngay.slice(0,7) === tr && x.ngay.slice(8) <= hetNgay; });
+  var ngay = {}; nay.forEach(function(x){ (ngay[x.ngay] = ngay[x.ngay] || []).push(x); });
+  var cacNgay = Object.keys(ngay).sort();
+  function chenh(a, b){
+    if (!b) return 'Chưa có số liệu cùng kỳ';
+    var p = Math.round((a - b) / b * 1000) / 10;
+    return (p > 0 ? '▲ +' : p < 0 ? '▼ ' : '') + so(p) + '% so với cùng kỳ tháng trước';
+  }
+  var cs = congSuat(nay), csTr = congSuat(truoc);
+  var kq = CL.ketQua.filter(function(k){ return k.thang === t; }).map(function(k){
+    return { k:k, c: CL.chiSo.filter(function(c){ return c.ma === k.ma; })[0] };
+  }).filter(function(x){ return x.c; });
+  var chua = kq.filter(function(x){ return !dat(x.c, x.k.giaTri); });
+  var sc = CL.suCo.filter(function(s){ return s.ngay.slice(0,7) === t; });
+  function the(ten, giaTri, phu, ve){ return '<div><span>' + ten + '</span><b>' + giaTri + '</b><span class="mo">' + phu + '</span>' + (ve || '') + '</div>'; }
+  $('kpiHD').innerHTML =
+    the('Lượt khám chữa bệnh', so(tong(nay,'kham')), chenh(tong(nay,'kham'), tong(truoc,'kham')), duong(cacNgay.map(function(n){ return tong(ngay[n],'kham'); }))) +
+    the('Ca phẫu thuật', so(tong(nay,'pt')), chenh(tong(nay,'pt'), tong(truoc,'pt')), duong(cacNgay.map(function(n){ return tong(ngay[n],'pt'); }))) +
+    the('Công suất giường', cs === null ? '–' : so(cs) + '%', csTr === null || cs === null ? 'Chưa có số liệu cùng kỳ' : 'Cùng kỳ tháng trước: ' + so(csTr) + '%',
+      duong(cacNgay.map(function(n){ return congSuat(ngay[n]) || 0; }))) +
+    the('Chỉ số đạt mục tiêu', (kq.length - chua.length) + '/' + kq.length, 'Đã nhập ' + kq.length + '/' + CL.chiSo.length + ' chỉ số') +
+    the(DL.nguoiDung.quanTri ? 'Sự cố y khoa' : 'Sự cố liên quan khoa', sc.length,
+      sc.filter(function(s){ return s.trangThai !== 'Đã đóng'; }).length + ' chưa đóng');
+
+  function theoKhoa(f){ return DL.khoa.map(function(k){ return [k, tong(nay.filter(function(x){ return x.khoa === k; }), f)]; })
+    .sort(function(a,b){ return b[1] - a[1]; }); }
+  $('khamKhoa').innerHTML = thanhNgang(theoKhoa('kham'));
+  $('ptKhoa').innerHTML = thanhNgang(theoKhoa('pt'));
+
+  var dong = DL.khoa.map(function(k){
+    var a = nay.filter(function(x){ return x.khoa === k && x.giuong > 0; });
+    return { k:k, n:a.length, g:tong(a,'giuong'), b:tong(a,'noiTru'), p:congSuat(a) };
+  }).filter(function(x){ return x.n; });
+  $('giuong').innerHTML = dong.length ? '<table><thead><tr><th>Khoa</th><th>Số ngày có số liệu</th><th>Ngày giường sử dụng</th><th>Ngày giường kế hoạch</th><th>Công suất</th></tr></thead><tbody>' +
+    dong.map(function(x){ return '<tr><td>' + esc(x.k) + '</td><td>' + x.n + '</td><td>' + so(x.b) + '</td><td>' + so(x.g) +
+      '</td><td><b>' + so(x.p) + '%</b><div class="thanh" style="width:140px"><i style="width:' + Math.min(100, x.p) + '%"></i></div></td></tr>'; }).join('') +
+    '</tbody></table>' : '<p class="mo">Chưa có số liệu giường trong tháng.</p>';
+
+  function dem(f, ds){ return ds.map(function(v){ return [v, sc.filter(function(s){ return s[f] === v; }).length]; }); }
+  $('scMuc').innerHTML = thanhNgang(dem('muc', CL.dmMuc));
+  $('scLoai').innerHTML = thanhNgang(dem('loai', CL.dmLoai));
+
+  $('chuaDat').innerHTML = chua.length ? '<table><thead><tr><th>Khoa/Phòng</th><th>Chỉ số</th><th>Kết quả</th><th>Mục tiêu</th><th>Hành động cải tiến</th></tr></thead><tbody>' +
+    chua.map(function(x){ return '<tr><td>' + esc(x.c.khoa) + '</td><td>' + esc(x.c.ten) + '</td><td class="khong">✘ ' + so(x.k.giaTri) + ' ' + esc(x.c.donVi) +
+      '</td><td>' + esc(x.c.chieu) + ' ' + so(x.c.mucTieu) + '</td><td>' + (esc(x.k.ghiChu) || '<span class="mo">Chưa ghi</span>') + '</td></tr>'; }).join('') +
+    '</tbody></table>' : '<p class="mo">' + (kq.length ? 'Tất cả chỉ số đã nhập đều đạt.' : 'Chưa có kết quả chỉ số trong tháng.') + '</p>';
+}
+
+function dienHD(){
+  if (!CL) return;
+  var x = CL.hoatDong.filter(function(r){ return r.ngay === $('hNgay').value && r.khoa === $('hKhoa').value; })[0] || {};
+  [['hKham','kham'],['hPT','pt'],['hGiuong','giuong'],['hNoiTru','noiTru']].forEach(function(p){ $(p[0]).value = x[p[1]] === undefined ? '' : x[p[1]]; });
+}
+
+function veHD(){
+  var q = DL.nguoiDung;
+  var ds = CL.hoatDong.filter(function(x){ return q.quanTri || x.khoa === q.khoa; })
+    .sort(function(a,b){ return a.ngay < b.ngay ? 1 : -1; }).slice(0,30);
+  $('hdGanDay').innerHTML = ds.length ? '<table><thead><tr><th>Ngày</th><th>Khoa/Phòng</th><th>Khám</th><th>Phẫu thuật</th><th>Giường</th><th>Nội trú</th></tr></thead><tbody>' +
+    ds.map(function(x){ return '<tr><td>' + ngayVN(x.ngay) + '</td><td>' + esc(x.khoa) + '</td><td>' + x.kham + '</td><td>' + x.pt + '</td><td>' + x.giuong + '</td><td>' + x.noiTru + '</td></tr>'; }).join('') +
+    '</tbody></table>' : '<p class="mo">Chưa có số liệu.</p>';
+}
+
+function luuHD(e){
+  e.preventDefault();
+  goi('luuHoatDong', [token, { ngay:$('hNgay').value, khoa:$('hKhoa').value, kham:$('hKham').value, pt:$('hPT').value,
+    giuong:$('hGiuong').value, noiTru:$('hNoiTru').value }], function(d){ nhanCL(d); bao('Đã lưu số liệu.'); }, $('nutHD'));
+}
+
+function veChiSo(){
+  if (!CL) return;
+  var loc = $('csLoc').value, nam = $('csNam').value;
+  var ds = CL.chiSo.filter(function(c){ return !loc || c.khoa === loc; });
+  var thang = []; for (var i = 1; i <= 12; i++) thang.push(nam + '-' + (i < 10 ? '0' : '') + i);
+  $('bangCS').innerHTML = ds.length ? '<table><thead><tr><th>Chỉ số</th><th>Mục tiêu</th>' + thang.map(function(t,i){ return '<th class="o">T' + (i+1) + '</th>'; }).join('') +
+    '</tr></thead><tbody>' + ds.map(function(c){
+      return '<tr><td><b>' + esc(c.ten) + '</b><br><span class="mo">' + esc(c.khoa) + '</span></td><td class="o">' + esc(c.chieu) + ' ' + so(c.mucTieu) + ' ' + esc(c.donVi) + '</td>' +
+        thang.map(function(t){
+          var k = CL.ketQua.filter(function(k){ return k.ma === c.ma && k.thang === t; })[0];
+          if (!k) return '<td class="o mo">–</td>';
+          var ok = dat(c, k.giaTri);
+          return '<td class="o ' + (ok ? 'dat' : 'khong') + '" title="' + esc('Tử số ' + k.tu + (k.mau ? ' / mẫu số ' + k.mau : '') + (k.ghiChu ? ' · ' + k.ghiChu : '')) + '">' +
+            (ok ? '✔ ' : '✘ ') + so(k.giaTri) + '</td>';
+        }).join('') + '</tr>';
+    }).join('') + '</tbody></table>' : '<p class="mo">Khoa/phòng này chưa có chỉ số. Thêm trong sheet ChiSo.</p>';
+}
+
+function dienKQ(){
+  if (!CL) return;
+  var c = CL.chiSo.filter(function(c){ return c.ma === $('kMa').value; })[0];
+  var k = CL.ketQua.filter(function(k){ return k.ma === $('kMa').value && k.thang === $('kThang').value; })[0] || {};
+  $('kTu').value = k.tu || ''; $('kMau').value = k.mau || ''; $('kGhiChu').value = k.ghiChu || '';
+  $('kMau').disabled = !!c && c.donVi === 'số';
+}
+
+function luuKQ(e){
+  e.preventDefault();
+  goi('luuKetQua', [token, { ma:$('kMa').value, thang:$('kThang').value, tu:$('kTu').value, mau:$('kMau').value, ghiChu:$('kGhiChu').value }],
+    function(d){ nhanCL(d); bao('Đã lưu kết quả chỉ số.'); }, $('nutKQ'));
+}
+
+function veSuCo(){
+  var qt = DL.nguoiDung.quanTri;
+  var ds = CL.suCo.slice().sort(function(a,b){ return a.ngay < b.ngay ? 1 : -1; });
+  $('bangSC').innerHTML = ds.length ? '<table><thead><tr><th>Mã / Ngày</th><th>Nơi xảy ra</th><th>Loại / Mức độ</th><th>Mô tả</th><th>Xử lý</th></tr></thead><tbody>' +
+    ds.map(function(s){
+      return '<tr><td><b>' + esc(s.ma) + '</b><br>' + ngayVN(s.ngay) + '</td><td>' + esc(s.khoaXayRa) +
+        (s.khoaBaoCao ? '<br><span class="mo">Báo cáo: ' + esc(s.khoaBaoCao) + '</span>' : '') + '</td><td>' + esc(s.loai) + '<br><span class="mo">' + esc(s.muc) +
+        '</span></td><td>' + esc(s.moTa) + (s.xuTri ? '<br><span class="mo">Xử trí: ' + esc(s.xuTri) + '</span>' : '') + '</td><td><b>' + esc(s.trangThai) + '</b>' +
+        (s.nguyenNhan ? '<br><span class="mo">Nguyên nhân: ' + esc(s.nguyenNhan) + '</span>' : '') +
+        (s.khacPhuc ? '<br><span class="mo">Khắc phục: ' + esc(s.khacPhuc) + '</span>' : '') +
+        (qt ? '<br><button onclick="moXL(\'' + esc(s.ma) + '\')">Xử lý</button>' : '') + '</td></tr>';
+    }).join('') + '</tbody></table>' : '<p class="mo">Chưa có sự cố nào.</p>';
+}
+
+function guiSC(e){
+  e.preventDefault();
+  goi('baoCaoSuCo', [token, { ngay:$('sNgay').value, khoaXayRa:$('sKhoa').value, loai:$('sLoai').value, muc:$('sMuc').value,
+    moTa:$('sMoTa').value, xuTri:$('sXuTri').value }], function(d){
+    $('formSC').reset(); $('sNgay').value = d.homNay; nhanCL(d); bao('Đã gửi báo cáo sự cố.');
+  }, $('nutSC'));
+}
+
+function moXL(ma){
+  var s = CL.suCo.filter(function(x){ return x.ma === ma; })[0];
+  if (!s) return;
+  $('xMa').value = ma; $('xMuc').value = s.muc; $('xTT').value = s.trangThai; $('xNN').value = s.nguyenNhan; $('xKP').value = s.khacPhuc;
+  $('tieuDeXL').textContent = 'Xử lý sự cố ' + ma;
+  $('formXL').classList.remove('an'); $('formXL').scrollIntoView({behavior:'smooth'});
+}
+
+function luuXL(e){
+  e.preventDefault();
+  goi('xuLySuCo', [token, { ma:$('xMa').value, muc:$('xMuc').value, trangThai:$('xTT').value, nguyenNhan:$('xNN').value, khacPhuc:$('xKP').value }],
+    function(d){ $('formXL').classList.add('an'); nhanCL(d); bao('Đã lưu xử lý.'); }, $('nutXL'));
 }
 </script>
 </body>

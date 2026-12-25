@@ -49,6 +49,7 @@ function caiDat() {
     khoa.getRange(2, 1, rows.length, 3).setNumberFormat('@').setValues(rows);
     khoa.autoResizeColumns(1, 3);
   }
+  caiDatChatLuong_(ss);
   var macDinh = ss.getSheetByName('Sheet1') || ss.getSheetByName('Trang tính1');
   if (macDinh && ss.getSheets().length > 1) ss.deleteSheet(macDinh);
   Logger.log('Đã cài đặt. Mở file dữ liệu để xem mã đăng nhập: ' + ss.getUrl());
@@ -230,4 +231,178 @@ function homNay_() {
 
 function bayGio_() {
   return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
+}
+
+/* ================= QUẢN LÝ CHẤT LƯỢNG ================= */
+
+var COT_HD = ['Ngày', 'Khoa/Phòng', 'Lượt khám', 'Phẫu thuật', 'Giường kế hoạch', 'Người bệnh nội trú', 'Cập nhật lúc'];
+var COT_CS = ['Mã', 'Khoa/Phòng', 'Tên chỉ số', 'Đơn vị (%, ‰ hoặc số)', 'Mục tiêu', 'Chiều (>= hoặc <=)', 'Đang dùng (x)'];
+var COT_KQ = ['Mã chỉ số', 'Tháng', 'Tử số', 'Mẫu số', 'Giá trị', 'Phân tích / Hành động', 'Cập nhật lúc'];
+var COT_SC = ['Mã', 'Ngày xảy ra', 'Khoa xảy ra', 'Khoa báo cáo', 'Loại sự cố', 'Mức độ', 'Mô tả', 'Xử trí ban đầu',
+  'Trạng thái', 'Nguyên nhân gốc', 'Hành động khắc phục', 'Ngày báo cáo', 'Cập nhật lúc'];
+
+var LOAI_SC = ['Phẫu thuật, thủ thuật', 'Nhiễm khuẩn bệnh viện', 'Thuốc và dịch truyền', 'Nhận diện người bệnh',
+  'Thiết bị y tế', 'Té ngã', 'Hồ sơ, tài liệu', 'Hạ tầng, cơ sở', 'Khác'];
+/* Phân mức theo Thông tư 43/2018/TT-BYT */
+var MUC_SC = ['NC0 - Chưa xảy ra (A)', 'NC1 - Tổn thương nhẹ (B, C, D)', 'NC2 - Tổn thương trung bình (E, F)',
+  'NC3 - Tổn thương nặng (G, H, I)'];
+var TT_SC = ['Mới tiếp nhận', 'Đang phân tích', 'Đã đóng'];
+
+/* Chỉ số và mục tiêu MẪU: chỉnh trong sheet ChiSo theo kế hoạch chất lượng của bệnh viện */
+var CS_MAU = [
+  ['CS01', 'Khoa Phẫu thuật', 'Tỷ lệ viêm nội nhãn sau phẫu thuật', '‰', '0.5', '<='],
+  ['CS02', 'Khoa Phẫu thuật', 'Tỷ lệ rách bao sau trong phẫu thuật Phaco', '%', '2', '<='],
+  ['CS03', 'Khoa Phẫu thuật', 'Tuân thủ bảng kiểm an toàn phẫu thuật', '%', '100', '>='],
+  ['CS04', 'Khoa Gây mê hồi sức', 'Số tai biến liên quan gây mê', 'số', '0', '<='],
+  ['CS05', 'Khoa Khám bệnh', 'Tỷ lệ người bệnh chờ khám không quá 60 phút', '%', '80', '>='],
+  ['CS06', 'Khoa Khúc xạ', 'Tỷ lệ đơn kính phải điều chỉnh lại', '%', '3', '<='],
+  ['CS07', 'Khoa Cận lâm sàng', 'Tỷ lệ trả kết quả đúng hẹn', '%', '95', '>='],
+  ['CS08', 'Khoa Dược', 'Số sai sót cấp phát thuốc', 'số', '0', '<='],
+  ['CS09', 'Phòng Điều dưỡng', 'Tuân thủ nhận diện đúng người bệnh', '%', '100', '>='],
+  ['CS10', 'Kiểm soát nhiễm khuẩn', 'Tuân thủ vệ sinh tay', '%', '80', '>='],
+  ['CS11', 'Phòng Chăm sóc khách hàng', 'Tỷ lệ người bệnh hài lòng', '%', '90', '>=']
+];
+
+function caiDatChatLuong_(ss) {
+  taoSheet_(ss, 'HoatDong', COT_HD);
+  taoSheet_(ss, 'KetQuaChiSo', COT_KQ);
+  taoSheet_(ss, 'SuCo', COT_SC);
+  var sh = taoSheet_(ss, 'ChiSo', COT_CS);
+  if (sh.getLastRow() < 2) {
+    var rows = CS_MAU.map(function (r) { return r.concat(['x']); });
+    sh.getRange(2, 1, rows.length, COT_CS.length).setNumberFormat('@').setValues(rows);
+    sh.autoResizeColumns(1, COT_CS.length);
+  }
+}
+
+function layChatLuong(token) {
+  var nguoi = xacThuc_(token);
+  var hoatDong = docBang_('HoatDong').map(function (r) {
+    return { ngay: r[0], khoa: r[1], kham: Number(r[2]) || 0, pt: Number(r[3]) || 0,
+      giuong: Number(r[4]) || 0, noiTru: Number(r[5]) || 0 };
+  });
+  var suCo = docSuCo_().filter(function (s) {
+    return nguoi.quanTri || s.khoaBaoCao === nguoi.khoa || s.khoaXayRa === nguoi.khoa;
+  }).map(function (s) {
+    delete s.dong;
+    if (!nguoi.quanTri && s.khoaBaoCao !== nguoi.khoa) s.khoaBaoCao = ''; // không lộ nơi báo cáo
+    return s;
+  });
+  return {
+    homNay: homNay_(), hoatDong: hoatDong, chiSo: docChiSo_(), suCo: suCo,
+    ketQua: docBang_('KetQuaChiSo').map(function (r) {
+      return { ma: r[0], thang: r[1], tu: r[2], mau: r[3], giaTri: Number(r[4]), ghiChu: r[5] };
+    }),
+    dmLoai: LOAI_SC, dmMuc: MUC_SC, dmTrangThai: TT_SC
+  };
+}
+
+function luuHoatDong(token, d) {
+  var nguoi = xacThuc_(token);
+  var khoa = khoaDuocNhap_(nguoi, d.khoa);
+  var ngay = ngay_(d.ngay);
+  if (!ngay || ngay > homNay_()) throw new Error('Ngày không hợp lệ (không được ở tương lai).');
+  var so = [d.kham, d.pt, d.giuong, d.noiTru].map(soNguyen_);
+  return ghiCoKhoa_(token, function () {
+    var sh = moSheet_('HoatDong');
+    ghiDong_(sh, timDong_('HoatDong', function (r) { return r[0] === ngay && r[1] === khoa; }) || sh.getLastRow() + 1,
+      [ngay, khoa].concat(so.map(String), [bayGio_()]));
+  });
+}
+
+function luuKetQua(token, d) {
+  var nguoi = xacThuc_(token);
+  var cs = docChiSo_().filter(function (c) { return c.ma === d.ma; })[0];
+  if (!cs) throw new Error('Vui lòng chọn chỉ số.');
+  khoaDuocNhap_(nguoi, cs.khoa);
+  var thang = String(d.thang || '');
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(thang) || thang > homNay_().slice(0, 7)) throw new Error('Tháng không hợp lệ.');
+  var tu = soNguyen_(d.tu), mau = '', giaTri = tu;
+  if (cs.donVi !== 'số') {
+    mau = soNguyen_(d.mau);
+    if (!mau) throw new Error('Mẫu số phải lớn hơn 0.');
+    if (tu > mau) throw new Error('Tử số không được lớn hơn mẫu số.');
+    giaTri = Math.round(tu / mau * (cs.donVi === '‰' ? 1000 : 100) * 100) / 100;
+  }
+  return ghiCoKhoa_(token, function () {
+    var sh = moSheet_('KetQuaChiSo');
+    ghiDong_(sh, timDong_('KetQuaChiSo', function (r) { return r[0] === cs.ma && r[1] === thang; }) || sh.getLastRow() + 1,
+      [cs.ma, thang, String(tu), String(mau), String(giaTri), chuoi_(d.ghiChu, 2000), bayGio_()]);
+  });
+}
+
+function baoCaoSuCo(token, d) {
+  var nguoi = xacThuc_(token);
+  var ngay = ngay_(d.ngay);
+  if (!ngay || ngay > homNay_()) throw new Error('Ngày xảy ra không hợp lệ.');
+  if (layDanhSachKhoa().indexOf(d.khoaXayRa) < 0) throw new Error('Vui lòng chọn nơi xảy ra sự cố.');
+  if (LOAI_SC.indexOf(d.loai) < 0 || MUC_SC.indexOf(d.muc) < 0) throw new Error('Vui lòng chọn loại và mức độ sự cố.');
+  var moTa = chuoi_(d.moTa, 3000);
+  if (!moTa) throw new Error('Vui lòng mô tả sự cố.');
+  return ghiCoKhoa_(token, function () {
+    var sh = moSheet_('SuCo');
+    var luc = bayGio_();
+    ghiDong_(sh, sh.getLastRow() + 1, ['SC-' + Utilities.getUuid().slice(0, 6).toUpperCase(), ngay, d.khoaXayRa,
+      nguoi.khoa, d.loai, d.muc, moTa, chuoi_(d.xuTri, 2000), TT_SC[0], '', '', luc, luc]);
+  });
+}
+
+function xuLySuCo(token, d) {
+  var nguoi = xacThuc_(token);
+  if (!nguoi.quanTri) throw new Error('Chỉ quản trị mới được xử lý sự cố.');
+  if (TT_SC.indexOf(d.trangThai) < 0 || MUC_SC.indexOf(d.muc) < 0) throw new Error('Trạng thái hoặc mức độ không hợp lệ.');
+  var nguyenNhan = chuoi_(d.nguyenNhan, 2000), khacPhuc = chuoi_(d.khacPhuc, 2000);
+  if (d.trangThai === 'Đã đóng' && (!nguyenNhan || !khacPhuc)) {
+    throw new Error('Cần ghi nguyên nhân gốc và hành động khắc phục trước khi đóng.');
+  }
+  return ghiCoKhoa_(token, function () {
+    var s = docSuCo_().filter(function (x) { return x.ma === d.ma; })[0];
+    if (!s) throw new Error('Không tìm thấy sự cố.');
+    ghiDong_(moSheet_('SuCo'), s.dong, [s.ma, s.ngay, s.khoaXayRa, s.khoaBaoCao, s.loai, d.muc, s.moTa, s.xuTri,
+      d.trangThai, nguyenNhan, khacPhuc, s.ngayBaoCao, bayGio_()]);
+  });
+}
+
+function docChiSo_() {
+  return docBang_('ChiSo')
+    .filter(function (r) { return r[0] && r[6].trim().toLowerCase() === 'x'; })
+    .map(function (r) {
+      return { ma: r[0], khoa: r[1].trim(), ten: r[2], donVi: r[3].trim(),
+        mucTieu: Number(String(r[4]).replace(',', '.')), chieu: r[5].trim() };
+    });
+}
+
+function docSuCo_() {
+  return docBang_('SuCo').map(function (r, i) {
+    return { dong: i + 2, ma: r[0], ngay: r[1], khoaXayRa: r[2], khoaBaoCao: r[3], loai: r[4], muc: r[5],
+      moTa: r[6], xuTri: r[7], trangThai: r[8], nguyenNhan: r[9], khacPhuc: r[10], ngayBaoCao: r[11] };
+  }).filter(function (s) { return s.ma; });
+}
+
+function khoaDuocNhap_(nguoi, khoa) {
+  if (!nguoi.quanTri) {
+    if (khoa && khoa !== nguoi.khoa) throw new Error('Bạn chỉ được nhập số liệu của khoa/phòng mình.');
+    return nguoi.khoa;
+  }
+  if (layDanhSachKhoa().indexOf(khoa) < 0) throw new Error('Khoa/Phòng không hợp lệ.');
+  return khoa;
+}
+
+function soNguyen_(x) {
+  var n = Number(x || 0);
+  if (!(n >= 0 && n <= 1000000 && Math.floor(n) === n)) throw new Error('Số liệu phải là số nguyên không âm.');
+  return n;
+}
+
+function timDong_(ten, dk) {
+  var b = docBang_(ten);
+  for (var i = 0; i < b.length; i++) if (dk(b[i])) return i + 2;
+  return 0;
+}
+
+function ghiCoKhoa_(token, viec) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { viec(); } finally { lock.releaseLock(); }
+  return layChatLuong(token);
 }

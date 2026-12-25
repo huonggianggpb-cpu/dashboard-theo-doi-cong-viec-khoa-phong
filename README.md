@@ -5,6 +5,11 @@ Web theo dõi công việc các khoa/phòng, chạy trên Google Apps Script, d�
 - `Code.gs`: phần máy chủ (dán vào `Mã.gs`)
 - `Index.html`: giao diện (tạo tệp HTML tên `Index`)
 
+## Chức năng
+Tổng quan hoạt động (lượt khám, phẫu thuật, công suất giường), chỉ số chất lượng theo tháng, báo cáo sự cố y khoa, theo dõi công việc.
+
+Nâng cấp từ bản cũ: dán đè 2 tệp, chạy lại `caiDat` (giữ nguyên dữ liệu), rồi triển khai **phiên bản mới**.
+
 ## Cài đặt
 1. Dán 2 tệp vào dự án Apps Script rồi lưu.
 2. Chọn hàm `caiDat`, bấm **Chạy** và cấp quyền.
