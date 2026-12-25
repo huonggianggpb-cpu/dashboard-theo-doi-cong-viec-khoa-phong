@@ -80,7 +80,7 @@
     <section id="tab-bc" class="an">
       <div class="the an" id="daGui"></div>
       <form class="the" id="formBC" onsubmit="gui(event)">
-        <h2>Phiếu báo cáo sự cố y khoa (BM01)</h2>
+        <h2>Phiếu báo cáo sự cố (BM01)</h2>
         <p class="mo">Được báo cáo ẩn danh, trừ báo cáo bắt buộc. Phiếu bảo mật, chỉ dùng để cải tiến chất lượng. * là mục bắt buộc.</p>
         <div id="canhBao" class="luuy an"><b>Báo cáo bắt buộc:</b> Trưởng khoa/phòng gọi điện ngay cho GĐCM và Phòng QLCL trong vòng 01 giờ. Phải ghi họ tên và số điện thoại người báo cáo.</div>
         <div id="truongBC"></div>
@@ -119,11 +119,16 @@
       <div class="the khongin"><div class="luoi">
         <div><label for="tu">Từ ngày</label><input type="date" id="tu" onchange="veTK()"></div>
         <div><label for="den">Đến ngày</label><input type="date" id="den" onchange="veTK()"></div></div>
-        <p><button onclick="ky(1)">Tháng này</button> <button onclick="ky(3)">3 tháng</button> <button onclick="ky(6)">6 tháng</button>
-          <button onclick="ky(12)">12 tháng</button> <button class="chinh" onclick="window.print()">In báo cáo</button></p></div>
+        <p><button onclick="ky('t')">Tháng này</button> <button onclick="ky('tr')">Tháng trước</button> <button onclick="ky('q')">Quý này</button>
+          <button onclick="ky(6)">6 tháng</button> <button onclick="ky('n')">Năm nay</button> <button class="chinh" onclick="window.print()">In báo cáo</button></p></div>
       <h2 id="tieuDeTK"></h2>
       <div class="kpi" id="kpiTK"></div>
       <div class="doi">
+        <div class="the"><h2>Sự cố y khoa và ngoài y khoa</h2><div id="tkLoai"></div></div>
+        <div class="the"><h2>Tình trạng phân tích</h2><div id="tkPT"></div></div>
+        <div class="the"><h2>Theo trạng thái xử lý</h2><div id="tkTT"></div></div>
+        <div class="the"><h2>Theo nhóm sự cố</h2><div id="tkNhom"></div></div>
+        <div class="the"><h2>Theo nhóm chi tiết</h2><div id="tkCT"></div></div>
         <div class="the"><h2>Theo mức độ tổn thương</h2><div id="tkMuc"></div></div>
         <div class="the"><h2>Theo nhóm nguyên nhân</h2><div id="tkNN"></div></div>
         <div class="the"><h2>Theo nơi xảy ra</h2><div id="tkKhoa"></div></div>
@@ -176,7 +181,7 @@ goi('cauHinh', [], function(c){
   var d = c.dm;
   $('dnKhoa').innerHTML = '<option value="">-- Chọn --</option>' + c.khoa.map(function(x){ return '<option>' + esc(x) + '</option>'; }).join('');
   $('truongBC').innerHTML =
-    nhom('Thông tin chung', [o('donVi','Đơn vị báo cáo','chon',c.khoa), o('doiTuong','Đối tượng xảy ra sự cố','chon',d.doiTuong,true)]) +
+    nhom('Thông tin chung', [o('loaiSC','Loại sự cố','chon',d.loaiSC,true), o('donVi','Đơn vị báo cáo','chon',c.khoa), o('doiTuong','Đối tượng xảy ra sự cố','chon',d.doiTuong,true)]) +
     nhom('Thông tin người bệnh (nếu có)', [o('bnTen','Họ và tên'), o('bnMa','Số bệnh án/Mã người bệnh'), o('bnNgaySinh','Ngày sinh','date'), o('bnGioi','Giới tính','chon',['Nam','Nữ'])]) +
     nhom('Sự cố', [o('khoa','Khoa/phòng xảy ra','chon',c.khoa,true), o('viTri','Vị trí cụ thể'), o('ngay','Ngày xảy ra','date',null,true), o('gio','Thời gian','time'),
       o('moTa','Mô tả ngắn gọn sự cố','dai',null,true), o('deXuat','Đề xuất giải pháp ban đầu','dai'), o('xuTri','Điều trị/xử lý ban đầu đã thực hiện','dai')]) +
@@ -211,9 +216,7 @@ function gui(e){
 function tra(e){
   e.preventDefault(); $('kqTra').innerHTML = '';
   goi('traCuu', [$('tcMa').value, $('tcKhoa').value], function(s){
-    var i = CH.dm.trangThai.indexOf(s.trangThai);
-    $('kqTra').innerHTML = '<p><b>' + esc(s.ma) + '</b> · gửi lúc ' + ngayVN(s.ngayBaoCao) + '</p><p>' + CH.dm.trangThai.map(function(t,j){
-      return '<span class="nhan" style="' + (j <= i ? 'background:var(--x);color:#fff' : '') + '">' + (j+1) + '. ' + t + '</span>'; }).join(' ') + '</p>' +
+    $('kqTra').innerHTML = '<p><b>' + esc(s.ma) + '</b> · gửi lúc ' + ngayVN(s.ngayBaoCao) + '</p><p>Trạng thái: <span class="nhan" style="background:var(--x);color:#fff">' + esc(s.trangThai) + '</span></p>' +
       (s.mucDo ? '<p>Mức độ đã phân loại: <b>' + esc(s.mucDo) + ' (' + capNC(s.mucDo) + ')</b></p>' : '') +
       (s.phanHoi ? '<div class="luuy"><b>Phản hồi của Phòng QLCL:</b> ' + esc(s.phanHoi) + '</div>' : '');
   }, $('nutTra'));
@@ -236,7 +239,7 @@ function thoat(){
   token = null; DL = null; dangXL = null;
   document.querySelectorAll('.rieng').forEach(function(b){ b.classList.add('an'); });
   $('mDN').classList.remove('an');
-  ['kpiHome','bang','chiTiet','kpiTK','tkMuc','tkNN','tkKhoa','tkThang','tkBang','aiDS'].forEach(function(i){ $(i).innerHTML = ''; });
+  ['kpiHome','bang','chiTiet','kpiTK','tkLoai','tkPT','tkTT','tkNhom','tkCT','tkMuc','tkNN','tkKhoa','tkThang','tkBang','aiDS'].forEach(function(i){ $(i).innerHTML = ''; });
   $('chiTiet').classList.add('an'); moTab('home');
 }
 function tai(){ if (token) goi('layDuLieu', [token], function(d){ if (token) { DL = d; ve(); } }); }
@@ -251,6 +254,8 @@ function han(s){
   var d = new Date(Date.UTC(+s.ngayBaoCao.slice(0,4), +s.ngayBaoCao.slice(5,7), 0));
   return d.toISOString().slice(0,10);
 }
+function khoaDuocLam(s){ return !DL.nguoi.quanTri && (s.trangThai === CH.dm.trangThai[0] || s.trangThai === CH.dm.trangThai[2]); }
+function daPhanTich(s){ return nguonNN(s).length > 0; }
 function quaHan(s){ return s.trangThai !== 'Đã đóng' && han(s) < DL.homNay; }
 function dem(ds, f){ return ds.filter(f).length; }
 
@@ -270,9 +275,9 @@ function veDS(){
     ds.map(function(s){
       return '<tr><td><b>' + esc(s.ma) + '</b><br>' + ngayVN(s.ngay) + (s.hinhThuc === 'Bắt buộc' ? ' <span class="nhan do">Bắt buộc</span>' : '') + '</td><td>' + esc(s.khoa) +
         '</td><td>' + (s.mucDo ? '<b>' + esc(s.mucDo) + ' · ' + capNC(s.mucDo) + '</b><br>' : '<span class="nhan">Chưa phân loại</span><br>') + esc(s.nhom) +
-        '</td><td>' + esc(s.trangThai) + '</td><td>' + ngayVN(han(s)) + (quaHan(s) ? ' <span class="nhan do">Quá hạn</span>' : '') +
+        '</td><td>' + esc(s.trangThai) + '<br><span class="mo">' + (daPhanTich(s) ? 'Đã phân tích' : 'Chưa phân tích') + (s.loaiSC ? ' · ' + esc(s.loaiSC) : '') + '</span></td><td>' + ngayVN(han(s)) + (quaHan(s) ? ' <span class="nhan do">Quá hạn</span>' : '') +
         (s.ngayDong && !s.dg3Thang && DL.homNay >= congNgay(s.ngayDong, 0, 3) ? ' <span class="nhan do">Đến hạn đánh giá 3 tháng</span>' : '') +
-        '</td><td><button onclick="xem(\'' + esc(s.ma) + '\')">' + (qt ? 'Xử lý' : s.giaoKhoa && s.trangThai !== 'Đã đóng' ? 'Phân tích' : 'Theo dõi') + '</button></td></tr>';
+        '</td><td><button onclick="xem(\'' + esc(s.ma) + '\')">' + (qt ? 'Xử lý' : khoaDuocLam(s) ? 'Phân tích' : 'Theo dõi') + '</button></td></tr>';
     }).join('') + '</tbody></table>' : '<p class="mo">Chưa có sự cố.</p>';
 }
 
@@ -335,42 +340,56 @@ function moChiTiet(ma){
   var s = DL.ds.filter(function(x){ return x.ma === ma; })[0];
   if (!s) return;
   dangXL = ma;
-  var qt = DL.nguoi.quanTri, d = CH.dm;
-  var h = '<h2>' + esc(s.ma) + ' · ' + esc(s.trangThai) + '</h2><table>' + dong('Ngày xảy ra', ngayVN(s.ngay) + ' ' + (s.gio || '')) + dong('Nơi xảy ra', s.khoa + (s.viTri ? ' · ' + s.viTri : '')) +
-    dong('Hình thức', s.hinhThuc) + dong('Mô tả', s.moTa) + dong('Xử lý ban đầu', s.xuTri) + dong('Đề xuất ban đầu', s.deXuat) + dong('Đánh giá ban đầu', s.phanLoaiDau ? s.phanLoaiDau + ' · ' + s.anhHuong : '') +
+  var qt = DL.nguoi.quanTri, d = CH.dm, khoaLam = khoaDuocLam(s);
+  var tb = [s.tbBacSi, s.ghiHSBA, s.tbNguoiNha, s.tbNguoiBenh];
+  var h = '<h2>' + esc(s.ma) + ' · ' + esc(s.trangThai) + '</h2>' +
+    (s.yeuCau ? '<div class="luuy"><b>Ý kiến của QLCL/Ban Giám đốc:</b> ' + esc(s.yeuCau) + '</div>' : '') + '<table>' +
+    dong('Loại sự cố', s.loaiSC) + dong('Ngày xảy ra', ngayVN(s.ngay) + ' ' + (s.gio || '')) + dong('Nơi xảy ra', s.khoa + (s.viTri ? ' · ' + s.viTri : '')) +
+    dong('Hình thức', s.hinhThuc) + dong('Mô tả', s.moTa) + dong('Xử lý ban đầu', s.xuTri) + dong('Đề xuất ban đầu', s.deXuat) + dong('Đánh giá ban đầu', [s.phanLoaiDau, s.anhHuong].filter(String).join(' · ')) +
     dong('Sự cố PL02', s.nghiemTrong) + dong('Đối tượng', s.doiTuong) + dong('Người bệnh', [s.bnTen, s.bnMa, ngayVN(s.bnNgaySinh), s.bnGioi].filter(String).join(' · ')) +
     dong('Người báo cáo', [s.ncTen, s.ncChucDanh, s.ncPhone, s.ncEmail].filter(String).join(' · ')) + dong('Đơn vị báo cáo', s.donVi) + dong('Người chứng kiến', s.chungKien) +
-    dong('Đã báo bác sĩ / ghi HSBA / báo người nhà / báo NB', [s.tbBacSi, s.ghiHSBA, s.tbNguoiNha, s.tbNguoiBenh].some(String) ? [s.tbBacSi, s.ghiHSBA, s.tbNguoiNha, s.tbNguoiBenh].map(function(x){ return x || '–'; }).join(' / ') : '');
-  var khoaLam = !qt && s.giaoKhoa && s.trangThai !== 'Đã đóng';
+    dong('Đã báo bác sĩ / ghi HSBA / báo người nhà / báo NB', tb.some(String) ? tb.map(function(x){ return x || '–'; }).join(' / ') : '');
+  var chung = dong('Khoa xử trí', s.khoaXuTri) + dong('Phân tích ban đầu của khoa', s.khoaGhiChu);
   if (khoaLam) {
-    h += dong('Mô tả (Phòng QLCL)', s.moTaQLCL) + dong('Mức độ', s.mucDo ? s.mucDo + ' (' + capNC(s.mucDo) + ')' : 'Chưa phân loại') + dong('Nhóm sự cố', s.nhom) + '</table>' +
-      '<form onsubmit="luuKhoa(event)" id="formKhoa">' + phanXuongCa(s) + '<div class="luoi">' +
+    h += '</table><form onsubmit="luuKhoa(event)" id="formKhoa">' + phanXuongCa(s) + '<div class="luoi">' +
+      o('khoaXuTri','Tình trạng xử trí','chon',d.khoaXuTri) + o('khoaGhiChu','Phân tích ban đầu và việc đã xử trí','dai') +
       o('khacPhuc','Hành động khắc phục (công việc - người phụ trách - hạn hoàn thành)','dai') + o('khuyenCao','Khuyến cáo phòng ngừa','dai') +
-      '</div><p><button class="chinh" id="nutKhoa">Lưu phân tích</button></p></form>';
+      '</div><p><button class="chinh" id="nutKhoa" value="gui">Gửi QLCL &amp; Ban Giám đốc</button> <button value="nhap">Lưu nháp</button></p></form>';
   } else if (!qt) {
-    h += dong('Mức độ', s.mucDo ? s.mucDo + ' (' + capNC(s.mucDo) + ')' : 'Chưa phân loại') + dong('Nhóm sự cố', s.nhom) + dong('Hành động khắc phục', s.khacPhuc) + dong('Khuyến cáo', s.khuyenCao) + '</table>' + (s.giaoKhoa ? '<div class="cuon">' + xuongCa(nguonNN(s), s.ma) + '</div>' : '');
+    h += chung + dong('Mức độ', s.mucDo ? s.mucDo + ' (' + capNC(s.mucDo) + ')' : 'Chưa phân loại') + dong('Nhóm sự cố', s.nhom) +
+      dong('Hành động khắc phục', s.khacPhuc) + dong('Khuyến cáo', s.khuyenCao) + '</table>' + (daPhanTich(s) ? '<div class="cuon">' + xuongCa(nguonNN(s), s.ma) + '</div>' : '');
   } else {
-    h += '</table><form onsubmit="luuXL(event)" id="formXL"><h3>Phiếu tìm hiểu và phân tích sự cố (BM02)</h3><div class="luoi">' +
-      o('trangThai','Trạng thái','chon',d.trangThai,true) + o('mucDo','Mức độ tổn thương (A: NC0; B-D: NC1; E-F: NC2; G-I: NC3)','chon',d.mucDo) +
-      o('nhom','Nhóm sự cố','chon',Object.keys(d.nhomSuCo)) + o('chiTiet','Chi tiết trong nhóm','chon',[]) + o('nghiemTrong','Sự cố nghiêm trọng (PL02)','chon',CH.nghiemTrong) +
-      o('moTaQLCL','I. Mô tả chi tiết sự cố','dai') + o('dieuTri','III. Điều trị/y lệnh đã thực hiện','dai') + '</div>' +
-      '<p><label><input type="checkbox" id="giaoKhoa"' + (s.giaoKhoa ? ' checked' : '') + '>Giao ' + esc(s.khoa) + ' phân tích nguyên nhân (khoa sẽ thấy phần mô tả chi tiết ở trên)</label></p>' +
+    h += chung + '</table><form onsubmit="luuXL(event)" id="formXL"><h3>Kiểm tra và phân tích sự cố (BM02)</h3><div class="luoi">' +
+      o('loaiSC','Loại sự cố','chon',d.loaiSC) + o('mucDo','Mức độ tổn thương (A: NC0; B-D: NC1; E-F: NC2; G-I: NC3)','chon',d.mucDo) +
+      o('nhom','Nhóm sự cố','chon',[]) + o('chiTiet','Chi tiết trong nhóm','chon',[]) + o('nghiemTrong','Sự cố nghiêm trọng (PL02)','chon',CH.nghiemTrong) +
+      o('moTaQLCL','I. Mô tả chi tiết (nếu ghi, khoa thấy bản này thay cho mô tả gốc)','dai') + o('dieuTri','III. Điều trị/y lệnh đã thực hiện','dai') + '</div>' +
       phanXuongCa(s) + '<div class="luoi">' +
       o('khacPhuc','V. Hành động khắc phục (công việc - người phụ trách - hạn hoàn thành - kiểm tra)','dai') + o('khuyenCao','VI. Khuyến cáo phòng ngừa','dai') +
       o('dgNguyenNhan','B. Đánh giá của trưởng nhóm chuyên gia về nguyên nhân','dai') + o('dgThaoLuan','Đã thảo luận khuyến cáo với người báo cáo','chon',d.coKhong) +
       o('dgKhuyenCao','Phù hợp khuyến cáo chính thức','chon',d.coKhong) + '</div><h3>Mức độ tổn thương trên tổ chức</h3>' +
       d.tonHaiToChuc.map(function(x){ return '<label style="font-weight:normal"><input type="checkbox" name="th" value="' + esc(x) + '"' + (tach(s.tonHai).indexOf(x) >= 0 ? ' checked' : '') + '>' + x + '</label>'; }).join('') +
       '<div class="luoi">' + o('phanHoi','Phản hồi cho người báo cáo (hiện khi tra cứu; không ghi thông tin người bệnh)','dai') + o('dg3Thang','Đánh giá hiệu quả sau 3 tháng','dai') +
-      '</div><p><button class="chinh" id="nutXL">Lưu</button></p></form>';
+      o('yeuCau','Ý kiến của QLCL/Ban Giám đốc (bắt buộc khi tạm đóng hoặc trả khoa)','dai') +
+      '</div><p><button class="chinh" value="Đã đóng">Đã xử trí: đóng sự cố</button> <button value="Tạm đóng">Tạm đóng</button> ' +
+      '<button value="Trả khoa phân tích">Gửi khoa phân tích</button> <button value="">Chỉ lưu</button></p></form>';
   }
   $('chiTiet').innerHTML = h + '<p><button onclick="dongCT()">Đóng cửa sổ</button></p>';
-  if (qt) {
-    var chiTiet = function(){ var ds = d.nhomSuCo[$('f_nhom').value] || []; $('f_chiTiet').innerHTML = '<option value="">-- Chọn --</option>' + ds.map(function(x){ return '<option>' + esc(x) + '</option>'; }).join(''); };
-    $('f_nhom').value = s.nhom; chiTiet(); $('f_nhom').onchange = chiTiet;
-    $('formXL').querySelectorAll('[data-k]').forEach(function(e){ e.value = s[e.dataset.k] || ''; });
+  var f = $('formKhoa') || $('formXL');
+  if (f) {
+    if (qt) {
+      var dsNhom = function(){
+        var l = $('f_loaiSC').value;
+        return l === d.loaiSC[1] ? d.nhomNgoai : l === d.loaiSC[0] ? d.nhomSuCo : Object.assign({}, d.nhomSuCo, d.nhomNgoai);
+      };
+      var opt = function(a){ return '<option value="">-- Chọn --</option>' + a.map(function(x){ return '<option>' + esc(x) + '</option>'; }).join(''); };
+      var chiTiet = function(){ $('f_chiTiet').innerHTML = opt(dsNhom()[$('f_nhom').value] || []); };
+      var nhomLai = function(){ $('f_nhom').innerHTML = opt(Object.keys(dsNhom())); };
+      $('f_loaiSC').value = s.loaiSC; nhomLai(); $('f_nhom').value = s.nhom; chiTiet();
+      $('f_nhom').onchange = chiTiet; $('f_loaiSC').onchange = function(){ nhomLai(); chiTiet(); };
+    }
+    f.querySelectorAll('[data-k]').forEach(function(e){ e.value = s[e.dataset.k] || ''; });
+    ganXuongCa();
   }
-  if (khoaLam) $('formKhoa').querySelectorAll('[data-k]').forEach(function(e){ e.value = s[e.dataset.k] || ''; });
-  if (qt || khoaLam) ganXuongCa();
   $('chiTiet').classList.remove('an'); $('chiTiet').scrollIntoView();
 }
 function dongCT(){ dangXL = null; $('chiTiet').classList.add('an'); $('chiTiet').innerHTML = ''; }
@@ -378,20 +397,32 @@ function daChon(ten){ return Array.prototype.map.call(document.querySelectorAll(
 
 function luuKhoa(e){
   e.preventDefault();
+  var nut = e.submitter, gui = !!nut && nut.value === 'gui';
   var d = thu($('formKhoa'));
-  d.ma = dangXL; d.nguyenNhan = daChon('nn').join('; '); d.nnCuThe = docCuThe();
-  goi('khoaPhanTich', [token, d], function(k){ DL = k; dongCT(); ve(); bao('Đã lưu phân tích.'); }, $('nutKhoa'));
+  d.ma = dangXL; d.nguyenNhan = daChon('nn').join('; '); d.nnCuThe = docCuThe(); d.gui = gui;
+  goi('khoaPhanTich', [token, d], function(k){ DL = k; dongCT(); ve(); bao(gui ? 'Đã gửi QLCL & Ban Giám đốc.' : 'Đã lưu nháp.'); }, nut);
 }
 
 function luuXL(e){
   e.preventDefault();
-  var d = thu($('formXL'));
-  d.ma = dangXL; d.nguyenNhan = daChon('nn').join('; '); d.nnCuThe = docCuThe(); d.giaoKhoa = $('giaoKhoa').checked ? 'x' : ''; d.tonHai = daChon('th').join('; ');
-  goi('xuLy', [token, d], function(k){ DL = k; dongCT(); ve(); bao('Đã lưu.'); }, $('nutXL'));
+  var nut = e.submitter, d = thu($('formXL'));
+  var s = DL.ds.filter(function(x){ return x.ma === dangXL; })[0];
+  d.ma = dangXL; d.trangThai = (nut && nut.value) || s.trangThai;
+  d.nguyenNhan = daChon('nn').join('; '); d.nnCuThe = docCuThe(); d.tonHai = daChon('th').join('; ');
+  goi('xuLy', [token, d], function(k){ DL = k; dongCT(); ve(); bao('Đã lưu: ' + d.trangThai + '.'); }, nut);
 }
 
 /* ---------- Tổng hợp ---------- */
-function ky(n){ var d = new Date(DL.homNay.slice(0,8) + '01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() - n + 1); $('tu').value = d.toISOString().slice(0,10); $('den').value = DL.homNay; veTK(); }
+function ky(n){
+  var y = +DL.homNay.slice(0,4), m = +DL.homNay.slice(5,7) - 1, tu, den = DL.homNay;
+  var ngay = function(y, m, d){ return new Date(Date.UTC(y, m, d)).toISOString().slice(0,10); };
+  if (n === 't') tu = ngay(y, m, 1);
+  else if (n === 'tr') { tu = ngay(y, m - 1, 1); den = ngay(y, m, 0); }
+  else if (n === 'q') tu = ngay(y, m - m % 3, 1);
+  else if (n === 'n') tu = ngay(y, 0, 1);
+  else tu = ngay(y, m - n + 1, 1);
+  $('tu').value = tu; $('den').value = den; veTK();
+}
 function thanh(cap){
   var max = Math.max.apply(null, cap.map(function(c){ return c[1]; }).concat([0]));
   if (!max) return '<p class="mo">Chưa có số liệu.</p>';
@@ -401,10 +432,26 @@ function veTK(){
   if (!DL) return;
   var tu = $('tu').value, den = $('den').value;
   var ds = DL.ds.filter(function(s){ return s.ngay >= tu && s.ngay <= den; }), n = ds.length;
-  $('tieuDeTK').textContent = 'Báo cáo sự cố y khoa từ ' + ngayVN(tu) + ' đến ' + ngayVN(den) + (DL.nguoi.quanTri ? '' : ' · ' + DL.nguoi.khoa);
+  $('tieuDeTK').textContent = 'Báo cáo sự cố từ ' + ngayVN(tu) + ' đến ' + ngayVN(den) + (DL.nguoi.quanTri ? '' : ' · ' + DL.nguoi.khoa);
   function the(t,v){ return '<div>' + t + '<b>' + v + '</b></div>'; }
-  var daPL = dem(ds, function(s){ return s.mucDo; });
-  $('kpiTK').innerHTML = the('Tổng số sự cố', n) + the('Đã phân loại', daPL) + the('Chưa phân loại', n - daPL) +
+  var daPL = dem(ds, function(s){ return s.mucDo; }), daPT = dem(ds, daPhanTich);
+  function vong(cap){
+    var g = 0, phan = cap.map(function(c){ var a = g; g += n ? c[1]/n*100 : 0; return c[2] + ' ' + a + '% ' + g + '%'; });
+    return '<div class="tron"><div class="vong" style="background:' + (n ? 'conic-gradient(' + phan.join(',') + ')' : '#e8efe9') + '"><b>' + n + '</b></div><div>' +
+      cap.map(function(c){ return '<p><i style="background:' + c[2] + '"></i>' + c[0] + ': <b>' + c[1] + '</b> (' + (n ? Math.round(c[1]/n*100) : 0) + '%)</p>'; }).join('') + '</div></div>';
+  }
+  var loai = CH.dm.loaiSC.map(function(l,i){ return [l, dem(ds, function(s){ return s.loaiSC === l; }), ['#157347','#e0a100'][i]]; });
+  var chuaXD = n - loai[0][1] - loai[1][1];
+  $('tkLoai').innerHTML = vong(chuaXD ? loai.concat([['Chưa xác định', chuaXD, '#c4cec7']]) : loai);
+  $('tkPT').innerHTML = vong([['Đã phân tích', daPT, '#2b7bd6'], ['Chưa phân tích', n - daPT, '#c4cec7']]);
+  $('tkTT').innerHTML = thanh(CH.dm.trangThai.map(function(t){ return [t, dem(ds, function(s){ return s.trangThai === t; })]; }));
+  function gom(k){
+    var m = {}; ds.forEach(function(s){ var v = s[k] || 'Chưa phân nhóm'; m[v] = (m[v] || 0) + 1; });
+    return thanh(Object.keys(m).map(function(v){ return [v, m[v]]; }).sort(function(a,b){ return b[1] - a[1]; }));
+  }
+  $('tkNhom').innerHTML = gom('nhom');
+  $('tkCT').innerHTML = gom('chiTiet');
+  $('kpiTK').innerHTML = the('Tổng số sự cố', n) + the('Đã phân loại', daPL) + the('Chưa phân loại', n - daPL) + the('Đã phân tích', daPT) + the('Chưa phân tích', n - daPT) +
     the('Suýt xảy ra (A)', dem(ds, function(s){ return s.mucDo === 'A'; })) + the('Bắt buộc', dem(ds, function(s){ return s.hinhThuc === 'Bắt buộc'; })) +
     the('Đã đóng', dem(ds, function(s){ return s.trangThai === 'Đã đóng'; })) + the('Quá hạn', dem(ds, quaHan));
 
@@ -420,15 +467,19 @@ function veTK(){
   var thang = {}; ds.forEach(function(s){ var t = s.ngay.slice(0,7); thang[t] = (thang[t] || 0) + 1; });
   var ts = [], d = new Date(tu.slice(0,7) + '-01T00:00:00Z');
   while (ts.length < 24 && d.toISOString().slice(0,7) <= den.slice(0,7)) { ts.push(d.toISOString().slice(0,7)); d.setUTCMonth(d.getUTCMonth() + 1); }
+  var gan = {}; ds.forEach(function(s){ if (s.mucDo === 'A') { var t = s.ngay.slice(0,7); gan[t] = (gan[t] || 0) + 1; } });
   var max = Math.max.apply(null, ts.map(function(t){ return thang[t] || 0; }).concat([1]));
-  var x = function(i){ return ts.length > 1 ? 20 + i * 320 / (ts.length - 1) : 180; }, y = function(v){ return 130 - v / max * 105; };
-  $('tkThang').innerHTML = '<svg viewBox="0 0 360 150" role="img"><line x1="10" x2="350" y1="130" y2="130" stroke="#dde5df"/><polyline fill="none" stroke="#157347" stroke-width="2" points="' +
-    ts.map(function(t,i){ return x(i) + ',' + y(thang[t] || 0); }).join(' ') + '"/>' + ts.map(function(t,i){
-      return '<circle cx="' + x(i) + '" cy="' + y(thang[t] || 0) + '" r="4" fill="#157347"/><text font-size="11" text-anchor="middle" x="' + x(i) + '" y="' + (y(thang[t] || 0) - 8) + '">' + (thang[t] || 0) +
-        '</text>' + (i % Math.ceil(ts.length/12) === 0 ? '<text font-size="10" text-anchor="middle" x="' + x(i) + '" y="146">' + t.slice(5) + '/' + t.slice(2,4) + '</text>' : ''); }).join('') + '</svg>';
+  var rong = 340 / Math.max(ts.length, 1), c = Math.min(26, rong * 0.6);
+  $('tkThang').innerHTML = '<svg viewBox="0 0 360 150" role="img"><line x1="10" x2="350" y1="130" y2="130" stroke="#dde5df"/>' + ts.map(function(t,i){
+      var x = 10 + rong * i + (rong - c) / 2, v = thang[t] || 0, a = gan[t] || 0, h = v / max * 105, ha = a / max * 105;
+      return '<rect x="' + x + '" y="' + (130 - h) + '" width="' + c + '" height="' + h + '" fill="#0f5132"><title>' + t + ': ' + v + ' sự cố, ' + a + ' suýt xảy ra</title></rect>' +
+        '<rect x="' + x + '" y="' + (130 - ha) + '" width="' + c + '" height="' + ha + '" fill="#a0660c"/>' +
+        (v ? '<text font-size="11" text-anchor="middle" x="' + (x + c/2) + '" y="' + (124 - h) + '">' + v + '</text>' : '') +
+        (i % Math.ceil(ts.length/12) === 0 ? '<text font-size="10" text-anchor="middle" x="' + (x + c/2) + '" y="146">' + t.slice(5) + '/' + t.slice(2,4) + '</text>' : '');
+    }).join('') + '</svg><p class="mo"><b style="color:#0f5132">■</b> Tổng số sự cố &nbsp; <b style="color:#a0660c">■</b> Suýt xảy ra (mức A)</p>';
 
   var cot = CH.dm.mucDo.concat(['']);
-  var hang = Object.keys(CH.dm.nhomSuCo).concat(['']);
+  var hang = Object.keys(CH.dm.nhomSuCo).concat(Object.keys(CH.dm.nhomNgoai), ['']);
   function o2(g, m){ return dem(ds, function(s){ return (g === null || s.nhom === g) && (m === null || s.mucDo === m); }); }
   $('tkBang').innerHTML = '<table><thead><tr><th>Nhóm sự cố</th>' + cot.map(function(m){ return '<th class="so">' + (m ? m + '<br>' + capNC(m) : 'Chưa PL') + '</th>'; }).join('') + '<th class="so">Tổng</th></tr></thead><tbody>' +
     hang.map(function(g){ return '<tr><td>' + (g || 'Chưa phân nhóm') + '</td>' + cot.map(function(m){ return '<td class="so">' + (o2(g,m) || '·') + '</td>'; }).join('') + '<td class="so"><b>' + o2(g,null) + '</b></td></tr>'; }).join('') +

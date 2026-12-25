@@ -16,7 +16,18 @@ var DM = {
   phanLoaiDau: ['Chưa xảy ra (NC0)', 'Đã xảy ra (NC1, NC2, NC3)'],
   anhHuong: ['Nhẹ', 'Trung bình', 'Nặng'],
   chucDanh: ['Bác sĩ', 'Điều dưỡng', 'Người bệnh', 'Người nhà/khách đến thăm', 'Khác'],
-  trangThai: ['Chờ tiếp nhận', 'Đang phân tích', 'Đang khắc phục', 'Đã đóng'],
+  trangThai: ['Chờ khoa phân tích', 'Chờ QLCL kiểm tra', 'Trả khoa phân tích', 'Tạm đóng', 'Đã đóng'],
+  loaiSC: ['Sự cố y khoa', 'Sự cố ngoài y khoa'],
+  khoaXuTri: ['Đã xử trí xong', 'Chưa xử trí xong'],
+  nhomNgoai: {
+    'Cơ sở hạ tầng, điện, nước, thang máy': ['Hư hỏng', 'Gián đoạn cung cấp', 'Khác'],
+    'Cháy nổ': ['Cháy', 'Nổ', 'Khác'],
+    'An ninh trật tự, trộm cắp': ['Mất an ninh trật tự', 'Trộm cắp, mất tài sản', 'Khác'],
+    'Tai nạn lao động': ['Vật sắc nhọn', 'Té ngã', 'Khác'],
+    'Công nghệ thông tin': ['Lỗi phần mềm', 'Lỗi phần cứng, mạng', 'Mất, lộ dữ liệu', 'Khác'],
+    'Cung ứng dịch vụ hành chính': ['Chậm trễ', 'Thái độ phục vụ', 'Khác'],
+    'Ngoài y khoa khác': ['Khác']
+  },
   mucDo: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'],
   coKhong: CO_KHONG,
   tonHaiToChuc: ['Tổn hại tài sản', 'Tăng nguồn lực phục vụ người bệnh', 'Quan tâm của truyền thông',
@@ -55,14 +66,16 @@ var COT = [['ma', 'Mã sự cố'], ['khoaTraCuu', 'Mã tra cứu'], ['ngayBaoCa
   ['dieuTri', 'Điều trị/y lệnh'], ['nguyenNhan', 'Nhóm nguyên nhân'], ['khacPhuc', 'Hành động khắc phục'], ['khuyenCao', 'Khuyến cáo phòng ngừa'],
   ['dgNguyenNhan', 'Đánh giá của trưởng nhóm'], ['dgThaoLuan', 'Đã thảo luận với người báo cáo'], ['dgKhuyenCao', 'Phù hợp khuyến cáo'],
   ['tonHai', 'Tổn hại tổ chức'], ['phanHoi', 'Phản hồi cho người báo cáo'], ['ngayDong', 'Ngày đóng'], ['dg3Thang', 'Đánh giá sau 3 tháng'],
-  ['giaoKhoa', 'Giao khoa phân tích (x)'], ['nnCuThe', 'Nguyên nhân cụ thể (xương cá)']];
+  ['giaoKhoa', 'Giao khoa phân tích (x)'], ['nnCuThe', 'Nguyên nhân cụ thể (xương cá)'],
+  ['loaiSC', 'Y khoa / ngoài y khoa'], ['khoaXuTri', 'Khoa xử trí'], ['khoaGhiChu', 'Phân tích ban đầu của khoa'],
+  ['yeuCau', 'Ý kiến QLCL / Lý do tạm đóng'], ['ngayKhoaGui', 'Ngày khoa gửi']];
 
-var BAO_CAO = ['donVi', 'bnTen', 'bnMa', 'bnNgaySinh', 'bnGioi', 'doiTuong', 'khoa', 'viTri', 'ngay', 'gio', 'moTa', 'deXuat', 'xuTri',
+var BAO_CAO = ['loaiSC', 'donVi', 'bnTen', 'bnMa', 'bnNgaySinh', 'bnGioi', 'doiTuong', 'khoa', 'viTri', 'ngay', 'gio', 'moTa', 'deXuat', 'xuTri',
   'tbBacSi', 'ghiHSBA', 'tbNguoiNha', 'tbNguoiBenh', 'phanLoaiDau', 'anhHuong', 'nghiemTrong', 'ncTen', 'ncPhone', 'ncEmail', 'ncChucDanh', 'chungKien'];
 var XU_LY = ['trangThai', 'mucDo', 'nghiemTrong', 'nhom', 'chiTiet', 'moTaQLCL', 'dieuTri', 'nguyenNhan', 'khacPhuc', 'khuyenCao',
-  'dgNguyenNhan', 'dgThaoLuan', 'dgKhuyenCao', 'tonHai', 'phanHoi', 'dg3Thang', 'giaoKhoa', 'nnCuThe'];
+  'dgNguyenNhan', 'dgThaoLuan', 'dgKhuyenCao', 'tonHai', 'phanHoi', 'dg3Thang', 'nnCuThe', 'loaiSC', 'yeuCau'];
 /* Phần khoa được giao phân tích được phép ghi */
-var KHOA_GHI = ['nguyenNhan', 'nnCuThe', 'khacPhuc', 'khuyenCao'];
+var KHOA_GHI = ['nguyenNhan', 'nnCuThe', 'khacPhuc', 'khuyenCao', 'khoaXuTri', 'khoaGhiChu'];
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
@@ -103,6 +116,7 @@ function guiBaoCao(d) {
   if (o.donVi && ch.khoa.indexOf(o.donVi) < 0) throw new Error('Đơn vị báo cáo không hợp lệ.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(o.ngay) || o.ngay > ch.homNay) throw new Error('Ngày xảy ra không hợp lệ.');
   if (!o.moTa) throw new Error('Vui lòng mô tả sự cố.');
+  kiemTra_(o.loaiSC, DM.loaiSC, 'Loại sự cố', true);
   kiemTra_(o.doiTuong, DM.doiTuong, 'Đối tượng xảy ra sự cố', true);
   kiemTra_(o.phanLoaiDau, DM.phanLoaiDau, 'Phân loại ban đầu', true);
   kiemTra_(o.anhHuong, DM.anhHuong, 'Mức độ ảnh hưởng', true);
@@ -154,18 +168,17 @@ function dangNhap(tenKhoa, ma) {
   return token;
 }
 
-/** QLCL/Ban Giám đốc xem tất cả. Khoa chỉ xem thông tin theo dõi, không có người bệnh, người báo cáo */
+/** QLCL/Ban Giám đốc xem tất cả. Khoa xem sự cố của khoa, không có người bệnh, người báo cáo */
 function layDuLieu(token) {
   var nguoi = xacThuc_(token);
   var ds = docSuCo_();
   if (!nguoi.quanTri) {
-    var thay = ['ma', 'ngayBaoCao', 'ngay', 'khoa', 'hinhThuc', 'trangThai', 'mucDo', 'nhom', 'khacPhuc', 'khuyenCao', 'ngayDong'];
+    var thay = ['ma', 'ngayBaoCao', 'ngay', 'gio', 'khoa', 'viTri', 'hinhThuc', 'loaiSC', 'trangThai', 'xuTri', 'anhHuong', 'nghiemTrong',
+      'mucDo', 'nhom', 'chiTiet', 'nguyenNhan', 'nnCuThe', 'khacPhuc', 'khuyenCao', 'khoaXuTri', 'khoaGhiChu', 'yeuCau', 'ngayDong'];
     ds = ds.filter(function (s) { return s.khoa === nguoi.khoa; }).map(function (s) {
       var o = {};
       thay.forEach(function (k) { o[k] = s[k]; });
-      o.giaoKhoa = s.giaoKhoa;
-      /* Chỉ khi được giao mới thấy mô tả do QLCL biên tập (đã bỏ thông tin định danh) */
-      if (s.giaoKhoa) ['moTaQLCL', 'nguyenNhan', 'nnCuThe'].forEach(function (k) { o[k] = s[k]; });
+      o.moTa = s.moTaQLCL || s.moTa; // bản QLCL biên tập được ưu tiên
       return o;
     });
   } else {
@@ -174,38 +187,49 @@ function layDuLieu(token) {
   return { nguoi: nguoi, homNay: homNay_(), ds: ds };
 }
 
+/** QLCL, Ban Giám đốc kiểm tra: lưu, đóng, tạm đóng hoặc trả khoa phân tích */
 function xuLy(token, d) {
   var nguoi = xacThuc_(token);
   if (!nguoi.quanTri) throw new Error('Chỉ Phòng QLCL và Ban Giám đốc được xử lý sự cố.');
   var o = {};
   XU_LY.forEach(function (k) { o[k] = chuoi_(d[k], 4000); });
   kiemTra_(o.trangThai, DM.trangThai, 'Trạng thái', true);
+  kiemTra_(o.loaiSC, DM.loaiSC, 'Loại sự cố', false);
   kiemTra_(o.mucDo, DM.mucDo, 'Mức độ', false);
-  kiemTra_(o.nhom, Object.keys(DM.nhomSuCo), 'Nhóm sự cố', false);
-  if (o.trangThai === 'Đã đóng' && (!o.mucDo || !o.nhom || !(o.nguyenNhan || o.nnCuThe) || !o.khacPhuc)) {
-    throw new Error('Trước khi đóng cần có: mức độ, nhóm sự cố, nhóm nguyên nhân và hành động khắc phục.');
+  kiemTra_(o.nhom, Object.keys(DM.nhomSuCo).concat(Object.keys(DM.nhomNgoai)), 'Nhóm sự cố', false);
+  if (o.trangThai === 'Đã đóng') {
+    if (!o.loaiSC || !o.nhom || !(o.nguyenNhan || o.nnCuThe) || !o.khacPhuc || (o.loaiSC === DM.loaiSC[0] && !o.mucDo)) {
+      throw new Error('Trước khi đóng cần có: loại sự cố, nhóm sự cố, mức độ (sự cố y khoa), nguyên nhân và hành động khắc phục.');
+    }
   }
-  if (o.giaoKhoa && !o.moTaQLCL) throw new Error('Để giao khoa phân tích, hãy ghi "Mô tả chi tiết sự cố" (không chứa tên người bệnh, người báo cáo).');
+  if ((o.trangThai === 'Tạm đóng' || o.trangThai === 'Trả khoa phân tích') && !o.yeuCau) {
+    throw new Error('Vui lòng ghi ý kiến hoặc lý do ở ô "Ý kiến của QLCL/Ban Giám đốc".');
+  }
   khoaGhi_(function () {
     var s = docSuCo_().filter(function (x) { return x.ma === d.ma; })[0];
     if (!s) throw new Error('Không tìm thấy sự cố.');
     XU_LY.forEach(function (k) { s[k] = o[k]; });
     s.ngayDong = o.trangThai === 'Đã đóng' ? (s.ngayDong || homNay_()) : '';
-    if ('GHI'.indexOf(o.mucDo) >= 0 && o.mucDo || o.nghiemTrong) s.hinhThuc = 'Bắt buộc';
+    if ((o.mucDo && 'GHI'.indexOf(o.mucDo) >= 0) || s.nghiemTrong) s.hinhThuc = 'Bắt buộc';
     ghi_(moSheet_('SuCo'), [dong_(s)], s.dong);
   });
   return layDuLieu(token);
 }
 
-/** Khoa nơi xảy ra sự cố, khi được QLCL giao, nhập phân tích xương cá */
+/** Khoa nơi xảy ra sự cố phân tích ban đầu. d.gui = true thì chuyển QLCL & Ban Giám đốc */
 function khoaPhanTich(token, d) {
   var nguoi = xacThuc_(token);
   khoaGhi_(function () {
     var s = docSuCo_().filter(function (x) { return x.ma === d.ma; })[0];
-    if (!s || s.khoa !== nguoi.khoa || !s.giaoKhoa) throw new Error('Sự cố này chưa được giao cho khoa/phòng của bạn.');
-    if (s.trangThai === 'Đã đóng') throw new Error('Sự cố đã đóng, không sửa được.');
+    if (!s || s.khoa !== nguoi.khoa) throw new Error('Sự cố này không thuộc khoa/phòng của bạn.');
+    if (s.trangThai !== DM.trangThai[0] && s.trangThai !== DM.trangThai[2]) throw new Error('Sự cố đã chuyển QLCL hoặc đã đóng, không sửa được.');
     KHOA_GHI.forEach(function (k) { s[k] = chuoi_(d[k], 4000); });
-    if (s.trangThai === DM.trangThai[0]) s.trangThai = 'Đang phân tích';
+    kiemTra_(s.khoaXuTri, DM.khoaXuTri, 'Tình trạng xử trí', !!d.gui);
+    if (d.gui) {
+      if (!(s.nguyenNhan || s.nnCuThe)) throw new Error('Vui lòng phân tích ít nhất một nguyên nhân trước khi gửi.');
+      s.trangThai = DM.trangThai[1];
+      s.ngayKhoaGui = bayGio_();
+    }
     ghi_(moSheet_('SuCo'), [dong_(s)], s.dong);
   });
   return layDuLieu(token);
@@ -261,6 +285,9 @@ function docSuCo_() {
   return docBang_('SuCo').map(function (r, i) {
     var o = { dong: i + 2 };
     COT.forEach(function (c, j) { o[c[0]] = r[j] || ''; });
+    /* Trạng thái của phiên bản trước */
+    var cu = { 'Chờ tiếp nhận': 0, 'Đang phân tích': 0, 'Đang khắc phục': 1 };
+    if (cu.hasOwnProperty(o.trangThai)) o.trangThai = DM.trangThai[cu[o.trangThai]];
     return o;
   }).filter(function (o) { return o.ma; });
 }
