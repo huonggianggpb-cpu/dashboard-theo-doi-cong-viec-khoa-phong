@@ -272,25 +272,50 @@ function veDS(){
         '</td><td>' + (s.mucDo ? '<b>' + esc(s.mucDo) + ' · ' + capNC(s.mucDo) + '</b><br>' : '<span class="nhan">Chưa phân loại</span><br>') + esc(s.nhom) +
         '</td><td>' + esc(s.trangThai) + '</td><td>' + ngayVN(han(s)) + (quaHan(s) ? ' <span class="nhan do">Quá hạn</span>' : '') +
         (s.ngayDong && !s.dg3Thang && DL.homNay >= congNgay(s.ngayDong, 0, 3) ? ' <span class="nhan do">Đến hạn đánh giá 3 tháng</span>' : '') +
-        '</td><td><button onclick="xem(\'' + esc(s.ma) + '\')">' + (qt ? 'Xử lý' : 'Theo dõi') + '</button></td></tr>';
+        '</td><td><button onclick="xem(\'' + esc(s.ma) + '\')">' + (qt ? 'Xử lý' : s.giaoKhoa && s.trangThai !== 'Đã đóng' ? 'Phân tích' : 'Theo dõi') + '</button></td></tr>';
     }).join('') + '</tbody></table>' : '<p class="mo">Chưa có sự cố.</p>';
 }
 
 /* ---------- Chi tiết và phiếu BM02 ---------- */
-function xuongCa(chon){
-  var ten = Object.keys(CH.dm.nguyenNhan), o = '<line x1="20" y1="180" x2="640" y2="180" stroke="#17241c" stroke-width="2"/><text x="650" y="184" font-size="13" font-weight="bold">Sự cố</text>';
+/* chon: ['Nhóm: nguyên nhân', ...] */
+function xuongCa(chon, ma){
+  var ten = Object.keys(CH.dm.nguyenNhan), o = '<line x1="40" y1="180" x2="740" y2="180" stroke="#17241c" stroke-width="2"/>' +
+    '<text x="748" y="178" font-size="13" font-weight="bold">Sự cố</text><text x="748" y="194" font-size="10">' + esc(ma) + '</text>';
   ten.forEach(function(t,i){
-    var x = 190 + Math.floor(i/2) * 200, tren = i % 2 === 0, y = tren ? 24 : 340;
+    var x = 290 + Math.floor(i/2) * 220, tren = i % 2 === 0, y = tren ? 24 : 340;
     var ds = chon.filter(function(c){ return c.indexOf(t + ': ') === 0; }).map(function(c){ return c.slice(t.length + 2); });
     o += '<line x1="' + (x - 60) + '" y1="' + y + '" x2="' + x + '" y2="180" stroke="' + (ds.length ? '#157347' : '#c4cec7') + '" stroke-width="2"/>' +
       '<text x="' + (x - 60) + '" y="' + (tren ? 16 : 356) + '" text-anchor="middle" font-size="13" font-weight="bold" fill="#0f5132">' + esc(t) + '</text>';
     ds.slice(0,6).forEach(function(n,j){
-      var yy = tren ? 42 + j * 22 : 205 + j * 22;
+      var yy = tren ? 44 + j * 22 : 204 + j * 22;
       var xx = x - 60 + Math.abs(yy - y) * 60 / Math.abs(180 - y);
-      o += '<text x="' + (xx - 6) + '" y="' + yy + '" text-anchor="end" font-size="11">' + esc(n) + ' —</text>';
+      o += '<text x="' + (xx - 6) + '" y="' + yy + '" text-anchor="end" font-size="11"><title>' + esc(n) + '</title>' + esc(n.length > 30 ? n.slice(0,29) + '…' : n) + ' —</text>';
     });
   });
-  return '<svg viewBox="0 0 700 362" role="img" aria-label="Biểu đồ xương cá">' + o + '</svg>';
+  return '<svg viewBox="0 0 850 362" style="min-width:640px" role="img" aria-label="Biểu đồ xương cá">' + o + '</svg>';
+}
+/* Gộp mục đã đánh dấu và nguyên nhân tự ghi */
+function nguonNN(s){ return tach(s.nguyenNhan).concat((s.nnCuThe || '').split('\n').filter(String)); }
+function phanXuongCa(s){
+  var cu = (s.nnCuThe || '').split('\n');
+  return '<h3>Phân tích nguyên nhân: biểu đồ xương cá</h3><p class="mo">Đánh dấu nhóm yếu tố, rồi ghi nguyên nhân cụ thể của từng nhóm (mỗi dòng một nguyên nhân, tối đa 6 dòng hiện trên biểu đồ).</p>' +
+    hop('nn', CH.dm.nguyenNhan, tach(s.nguyenNhan)) + '<h3>Nguyên nhân cụ thể</h3><div class="luoi">' +
+    Object.keys(CH.dm.nguyenNhan).map(function(g){
+      var v = cu.filter(function(d){ return d.indexOf(g + ': ') === 0; }).map(function(d){ return d.slice(g.length + 2); }).join('\n');
+      return '<div><label>' + esc(g) + '</label><textarea rows="3" data-nhom="' + esc(g) + '">' + esc(v) + '</textarea></div>';
+    }).join('') + '</div><div id="ca" class="cuon">' + xuongCa(nguonNN(s), s.ma) + '</div>';
+}
+function docCuThe(){
+  var ra = [];
+  document.querySelectorAll('#chiTiet [data-nhom]').forEach(function(t){
+    t.value.split('\n').forEach(function(d){ if (d.trim()) ra.push(t.dataset.nhom + ': ' + d.trim()); });
+  });
+  return ra.join('\n');
+}
+function ganXuongCa(){
+  var ve = function(){ $('ca').innerHTML = xuongCa(daChon('nn').concat(docCuThe().split('\n').filter(String)), dangXL); };
+  document.querySelectorAll('#chiTiet [name=nn]').forEach(function(c){ c.onchange = ve; });
+  document.querySelectorAll('#chiTiet [data-nhom]').forEach(function(c){ c.oninput = ve; });
 }
 function tach(s){ return s ? s.split('; ') : []; }
 function hop(ten, nhom, chon){
@@ -304,6 +329,9 @@ function hop(ten, nhom, chon){
 function dong(ten, v){ return v ? '<tr><th>' + ten + '</th><td style="white-space:pre-wrap">' + esc(v) + '</td></tr>' : ''; }
 
 function xem(ma){
+  goi('layDuLieu', [token], function(d){ if (token) { DL = d; ve(); moChiTiet(ma); } });
+}
+function moChiTiet(ma){
   var s = DL.ds.filter(function(x){ return x.ma === ma; })[0];
   if (!s) return;
   dangXL = ma;
@@ -313,14 +341,21 @@ function xem(ma){
     dong('Sự cố PL02', s.nghiemTrong) + dong('Đối tượng', s.doiTuong) + dong('Người bệnh', [s.bnTen, s.bnMa, ngayVN(s.bnNgaySinh), s.bnGioi].filter(String).join(' · ')) +
     dong('Người báo cáo', [s.ncTen, s.ncChucDanh, s.ncPhone, s.ncEmail].filter(String).join(' · ')) + dong('Đơn vị báo cáo', s.donVi) + dong('Người chứng kiến', s.chungKien) +
     dong('Đã báo bác sĩ / ghi HSBA / báo người nhà / báo NB', [s.tbBacSi, s.ghiHSBA, s.tbNguoiNha, s.tbNguoiBenh].some(String) ? [s.tbBacSi, s.ghiHSBA, s.tbNguoiNha, s.tbNguoiBenh].map(function(x){ return x || '–'; }).join(' / ') : '');
-  if (!qt) {
-    h += dong('Mức độ', s.mucDo ? s.mucDo + ' (' + capNC(s.mucDo) + ')' : 'Chưa phân loại') + dong('Nhóm sự cố', s.nhom) + dong('Hành động khắc phục', s.khacPhuc) + dong('Khuyến cáo', s.khuyenCao) + '</table>';
+  var khoaLam = !qt && s.giaoKhoa && s.trangThai !== 'Đã đóng';
+  if (khoaLam) {
+    h += dong('Mô tả (Phòng QLCL)', s.moTaQLCL) + dong('Mức độ', s.mucDo ? s.mucDo + ' (' + capNC(s.mucDo) + ')' : 'Chưa phân loại') + dong('Nhóm sự cố', s.nhom) + '</table>' +
+      '<form onsubmit="luuKhoa(event)" id="formKhoa">' + phanXuongCa(s) + '<div class="luoi">' +
+      o('khacPhuc','Hành động khắc phục (công việc - người phụ trách - hạn hoàn thành)','dai') + o('khuyenCao','Khuyến cáo phòng ngừa','dai') +
+      '</div><p><button class="chinh" id="nutKhoa">Lưu phân tích</button></p></form>';
+  } else if (!qt) {
+    h += dong('Mức độ', s.mucDo ? s.mucDo + ' (' + capNC(s.mucDo) + ')' : 'Chưa phân loại') + dong('Nhóm sự cố', s.nhom) + dong('Hành động khắc phục', s.khacPhuc) + dong('Khuyến cáo', s.khuyenCao) + '</table>' + (s.giaoKhoa ? '<div class="cuon">' + xuongCa(nguonNN(s), s.ma) + '</div>' : '');
   } else {
     h += '</table><form onsubmit="luuXL(event)" id="formXL"><h3>Phiếu tìm hiểu và phân tích sự cố (BM02)</h3><div class="luoi">' +
       o('trangThai','Trạng thái','chon',d.trangThai,true) + o('mucDo','Mức độ tổn thương (A: NC0; B-D: NC1; E-F: NC2; G-I: NC3)','chon',d.mucDo) +
       o('nhom','Nhóm sự cố','chon',Object.keys(d.nhomSuCo)) + o('chiTiet','Chi tiết trong nhóm','chon',[]) + o('nghiemTrong','Sự cố nghiêm trọng (PL02)','chon',CH.nghiemTrong) +
       o('moTaQLCL','I. Mô tả chi tiết sự cố','dai') + o('dieuTri','III. Điều trị/y lệnh đã thực hiện','dai') + '</div>' +
-      '<h3>IV. Nhóm nguyên nhân</h3>' + hop('nn', d.nguyenNhan, tach(s.nguyenNhan)) + '<div id="ca" class="cuon">' + xuongCa(tach(s.nguyenNhan)) + '</div><div class="luoi">' +
+      '<p><label><input type="checkbox" id="giaoKhoa"' + (s.giaoKhoa ? ' checked' : '') + '>Giao ' + esc(s.khoa) + ' phân tích nguyên nhân (khoa sẽ thấy phần mô tả chi tiết ở trên)</label></p>' +
+      phanXuongCa(s) + '<div class="luoi">' +
       o('khacPhuc','V. Hành động khắc phục (công việc - người phụ trách - hạn hoàn thành - kiểm tra)','dai') + o('khuyenCao','VI. Khuyến cáo phòng ngừa','dai') +
       o('dgNguyenNhan','B. Đánh giá của trưởng nhóm chuyên gia về nguyên nhân','dai') + o('dgThaoLuan','Đã thảo luận khuyến cáo với người báo cáo','chon',d.coKhong) +
       o('dgKhuyenCao','Phù hợp khuyến cáo chính thức','chon',d.coKhong) + '</div><h3>Mức độ tổn thương trên tổ chức</h3>' +
@@ -333,17 +368,25 @@ function xem(ma){
     var chiTiet = function(){ var ds = d.nhomSuCo[$('f_nhom').value] || []; $('f_chiTiet').innerHTML = '<option value="">-- Chọn --</option>' + ds.map(function(x){ return '<option>' + esc(x) + '</option>'; }).join(''); };
     $('f_nhom').value = s.nhom; chiTiet(); $('f_nhom').onchange = chiTiet;
     $('formXL').querySelectorAll('[data-k]').forEach(function(e){ e.value = s[e.dataset.k] || ''; });
-    document.querySelectorAll('[name=nn]').forEach(function(c){ c.onchange = function(){ $('ca').innerHTML = xuongCa(daChon('nn')); }; });
   }
+  if (khoaLam) $('formKhoa').querySelectorAll('[data-k]').forEach(function(e){ e.value = s[e.dataset.k] || ''; });
+  if (qt || khoaLam) ganXuongCa();
   $('chiTiet').classList.remove('an'); $('chiTiet').scrollIntoView();
 }
 function dongCT(){ dangXL = null; $('chiTiet').classList.add('an'); $('chiTiet').innerHTML = ''; }
 function daChon(ten){ return Array.prototype.map.call(document.querySelectorAll('[name=' + ten + ']:checked'), function(c){ return c.value; }); }
 
+function luuKhoa(e){
+  e.preventDefault();
+  var d = thu($('formKhoa'));
+  d.ma = dangXL; d.nguyenNhan = daChon('nn').join('; '); d.nnCuThe = docCuThe();
+  goi('khoaPhanTich', [token, d], function(k){ DL = k; dongCT(); ve(); bao('Đã lưu phân tích.'); }, $('nutKhoa'));
+}
+
 function luuXL(e){
   e.preventDefault();
   var d = thu($('formXL'));
-  d.ma = dangXL; d.nguyenNhan = daChon('nn').join('; '); d.tonHai = daChon('th').join('; ');
+  d.ma = dangXL; d.nguyenNhan = daChon('nn').join('; '); d.nnCuThe = docCuThe(); d.giaoKhoa = $('giaoKhoa').checked ? 'x' : ''; d.tonHai = daChon('th').join('; ');
   goi('xuLy', [token, d], function(k){ DL = k; dongCT(); ve(); bao('Đã lưu.'); }, $('nutXL'));
 }
 
@@ -371,7 +414,7 @@ function veTK(){
     cap.map(function(c){ return '<p><i style="background:' + c[2] + '"></i>' + c[0] + (c[3] ? ' (' + c[3].split('').join(', ') + ')' : '') + ': <b>' + c[1] + '</b></p>'; }).join('') + '</div></div>';
 
   $('tkNN').innerHTML = thanh(Object.keys(CH.dm.nguyenNhan).map(function(g){
-    return [g, dem(ds, function(s){ return tach(s.nguyenNhan).some(function(x){ return x.indexOf(g + ': ') === 0; }); })]; })) + '<p class="mo">Một sự cố có thể có nhiều nhóm nguyên nhân.</p>';
+    return [g, dem(ds, function(s){ return nguonNN(s).some(function(x){ return x.indexOf(g + ': ') === 0; }); })]; })) + '<p class="mo">Một sự cố có thể có nhiều nhóm nguyên nhân.</p>';
   $('tkKhoa').innerHTML = thanh(CH.khoa.map(function(k){ return [k, dem(ds, function(s){ return s.khoa === k; })]; }).filter(function(c){ return c[1]; }).sort(function(a,b){ return b[1]-a[1]; }));
 
   var thang = {}; ds.forEach(function(s){ var t = s.ngay.slice(0,7); thang[t] = (thang[t] || 0) + 1; });

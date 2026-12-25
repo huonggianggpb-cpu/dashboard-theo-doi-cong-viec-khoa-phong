@@ -54,12 +54,15 @@ var COT = [['ma', 'Mã sự cố'], ['khoaTraCuu', 'Mã tra cứu'], ['ngayBaoCa
   ['trangThai', 'Trạng thái'], ['mucDo', 'Mức độ (A-I)'], ['nhom', 'Nhóm sự cố'], ['chiTiet', 'Chi tiết nhóm'], ['moTaQLCL', 'Mô tả chi tiết (QLCL)'],
   ['dieuTri', 'Điều trị/y lệnh'], ['nguyenNhan', 'Nhóm nguyên nhân'], ['khacPhuc', 'Hành động khắc phục'], ['khuyenCao', 'Khuyến cáo phòng ngừa'],
   ['dgNguyenNhan', 'Đánh giá của trưởng nhóm'], ['dgThaoLuan', 'Đã thảo luận với người báo cáo'], ['dgKhuyenCao', 'Phù hợp khuyến cáo'],
-  ['tonHai', 'Tổn hại tổ chức'], ['phanHoi', 'Phản hồi cho người báo cáo'], ['ngayDong', 'Ngày đóng'], ['dg3Thang', 'Đánh giá sau 3 tháng']];
+  ['tonHai', 'Tổn hại tổ chức'], ['phanHoi', 'Phản hồi cho người báo cáo'], ['ngayDong', 'Ngày đóng'], ['dg3Thang', 'Đánh giá sau 3 tháng'],
+  ['giaoKhoa', 'Giao khoa phân tích (x)'], ['nnCuThe', 'Nguyên nhân cụ thể (xương cá)']];
 
 var BAO_CAO = ['donVi', 'bnTen', 'bnMa', 'bnNgaySinh', 'bnGioi', 'doiTuong', 'khoa', 'viTri', 'ngay', 'gio', 'moTa', 'deXuat', 'xuTri',
   'tbBacSi', 'ghiHSBA', 'tbNguoiNha', 'tbNguoiBenh', 'phanLoaiDau', 'anhHuong', 'nghiemTrong', 'ncTen', 'ncPhone', 'ncEmail', 'ncChucDanh', 'chungKien'];
 var XU_LY = ['trangThai', 'mucDo', 'nghiemTrong', 'nhom', 'chiTiet', 'moTaQLCL', 'dieuTri', 'nguyenNhan', 'khacPhuc', 'khuyenCao',
-  'dgNguyenNhan', 'dgThaoLuan', 'dgKhuyenCao', 'tonHai', 'phanHoi', 'dg3Thang'];
+  'dgNguyenNhan', 'dgThaoLuan', 'dgKhuyenCao', 'tonHai', 'phanHoi', 'dg3Thang', 'giaoKhoa', 'nnCuThe'];
+/* Phần khoa được giao phân tích được phép ghi */
+var KHOA_GHI = ['nguyenNhan', 'nnCuThe', 'khacPhuc', 'khuyenCao'];
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
@@ -160,6 +163,9 @@ function layDuLieu(token) {
     ds = ds.filter(function (s) { return s.khoa === nguoi.khoa; }).map(function (s) {
       var o = {};
       thay.forEach(function (k) { o[k] = s[k]; });
+      o.giaoKhoa = s.giaoKhoa;
+      /* Chỉ khi được giao mới thấy mô tả do QLCL biên tập (đã bỏ thông tin định danh) */
+      if (s.giaoKhoa) ['moTaQLCL', 'nguyenNhan', 'nnCuThe'].forEach(function (k) { o[k] = s[k]; });
       return o;
     });
   } else {
@@ -176,15 +182,30 @@ function xuLy(token, d) {
   kiemTra_(o.trangThai, DM.trangThai, 'Trạng thái', true);
   kiemTra_(o.mucDo, DM.mucDo, 'Mức độ', false);
   kiemTra_(o.nhom, Object.keys(DM.nhomSuCo), 'Nhóm sự cố', false);
-  if (o.trangThai === 'Đã đóng' && (!o.mucDo || !o.nhom || !o.nguyenNhan || !o.khacPhuc)) {
+  if (o.trangThai === 'Đã đóng' && (!o.mucDo || !o.nhom || !(o.nguyenNhan || o.nnCuThe) || !o.khacPhuc)) {
     throw new Error('Trước khi đóng cần có: mức độ, nhóm sự cố, nhóm nguyên nhân và hành động khắc phục.');
   }
+  if (o.giaoKhoa && !o.moTaQLCL) throw new Error('Để giao khoa phân tích, hãy ghi "Mô tả chi tiết sự cố" (không chứa tên người bệnh, người báo cáo).');
   khoaGhi_(function () {
     var s = docSuCo_().filter(function (x) { return x.ma === d.ma; })[0];
     if (!s) throw new Error('Không tìm thấy sự cố.');
     XU_LY.forEach(function (k) { s[k] = o[k]; });
     s.ngayDong = o.trangThai === 'Đã đóng' ? (s.ngayDong || homNay_()) : '';
     if ('GHI'.indexOf(o.mucDo) >= 0 && o.mucDo || o.nghiemTrong) s.hinhThuc = 'Bắt buộc';
+    ghi_(moSheet_('SuCo'), [dong_(s)], s.dong);
+  });
+  return layDuLieu(token);
+}
+
+/** Khoa nơi xảy ra sự cố, khi được QLCL giao, nhập phân tích xương cá */
+function khoaPhanTich(token, d) {
+  var nguoi = xacThuc_(token);
+  khoaGhi_(function () {
+    var s = docSuCo_().filter(function (x) { return x.ma === d.ma; })[0];
+    if (!s || s.khoa !== nguoi.khoa || !s.giaoKhoa) throw new Error('Sự cố này chưa được giao cho khoa/phòng của bạn.');
+    if (s.trangThai === 'Đã đóng') throw new Error('Sự cố đã đóng, không sửa được.');
+    KHOA_GHI.forEach(function (k) { s[k] = chuoi_(d[k], 4000); });
+    if (s.trangThai === DM.trangThai[0]) s.trangThai = 'Đang phân tích';
     ghi_(moSheet_('SuCo'), [dong_(s)], s.dong);
   });
   return layDuLieu(token);
